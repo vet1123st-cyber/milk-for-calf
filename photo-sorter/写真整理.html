@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>写真整理 農家別・月別</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f6f6f3;--card:#ffffff;--text:#151515;--sub:#55544f;--muted:#8a8882;
+  --line:#e2e1da;--line2:#c9c8bf;--accent:#2a6fd0;--accent-bg:#e9f1fc;
+  --good:#17803d;--good-bg:#e8f5ec;--warn:#a86400;--warn-bg:#fdf4e3;--bad:#c23434;--bad-bg:#fbeaea;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --page:#111110;--card:#1b1b1a;--text:#f2f2ef;--sub:#c3c2b9;--muted:#8a8882;
+  --line:#2d2d2a;--line2:#3d3d39;--accent:#5b95ea;--accent-bg:#1a2736;
+  --good:#3fbf6a;--good-bg:#15281c;--warn:#e0a234;--warn-bg:#2b2416;--bad:#ec6b6b;--bad-bg:#2e1a1a;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#111110;--card:#1b1b1a;--text:#f2f2ef;--sub:#c3c2b9;--muted:#8a8882;
+  --line:#2d2d2a;--line2:#3d3d39;--accent:#5b95ea;--accent-bg:#1a2736;
+  --good:#3fbf6a;--good-bg:#15281c;--warn:#e0a234;--warn-bg:#2b2416;--bad:#ec6b6b;--bad-bg:#2e1a1a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);
+  font:14px/1.6 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.hin{max-width:1100px;margin:0 auto;padding:12px 16px 0}
+h1{font-size:18px;margin:0}
+.hsub{font-size:12px;color:var(--sub)}
+nav{max-width:1100px;margin:0 auto;display:flex;gap:2px;padding:6px 8px 0;overflow-x:auto}
+nav button{border:none;background:none;font:inherit;font-weight:700;font-size:13px;color:var(--sub);
+  padding:8px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--text);border-bottom-color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.page{display:none}.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 4px}
+.desc{font-size:12.5px;color:var(--sub);margin:0 0 10px}
+.btn{font:inherit;font-weight:700;font-size:13px;border:1px solid var(--line2);background:var(--card);color:var(--text);
+  border-radius:8px;padding:7px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.small{font-size:12px;padding:3px 9px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.folder{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.folder{grid-template-columns:1fr}}
+.fbox{border:1px dashed var(--line2);border-radius:10px;padding:12px}
+.fbox .lab{font-size:12px;color:var(--sub);font-weight:700}
+.fbox .name{font-size:15px;font-weight:700;margin:4px 0 8px;word-break:break-all}
+.fbox .name.none{color:var(--muted);font-weight:400}
+.opts{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-top:12px}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+.prog>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.status{font-size:12.5px;color:var(--sub);margin-top:6px;min-height:1.6em}
+.msg{border-radius:10px;padding:10px 13px;font-size:13px;margin-bottom:12px;border:1px solid var(--line)}
+.msg.warn{background:var(--warn-bg)}.msg.good{background:var(--good-bg)}.msg.bad{background:var(--bad-bg)}
+.msg.info{background:var(--accent-bg)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 12px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile .k{font-size:11.5px;color:var(--sub)}.tile .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;color:var(--sub);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap;position:sticky;top:0;background:var(--card)}
+td{padding:5px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+td.num,th.num{text-align:right}
+tr.total td{font-weight:700;border-top:1px solid var(--line2)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:0 8px;border:1px solid var(--line2);white-space:nowrap}
+.tag.farm{background:var(--good-bg);border-color:transparent;color:var(--good)}
+.tag.un{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.tag.no{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
+input[type=text],input[type=number],select{font:inherit;font-size:13px;background:var(--card);color:var(--text);
+  border:1px solid var(--line2);border-radius:6px;padding:4px 8px}
+input.nm{width:140px}input.co{width:120px}input.rd{width:70px}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:4px 0}
+.scroll{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.heat0{color:var(--muted)}
+.cell{border-radius:4px;padding:1px 6px;display:inline-block;min-width:30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hin">
+    <h1>📷 写真整理（位置情報で農家別・月別）</h1>
+    <div class="hsub">iPhoneの写真を位置情報で農家ごと・月ごとのフォルダに分け、一覧表と枚数表を作ります。写真はこのPCの中だけで処理し、どこにも送信しません。</div>
+  </div>
+  <nav id="nav">
+    <button data-p="imp" class="on">① 取り込み・振り分け</button>
+    <button data-p="list">② 一覧・枚数表</button>
+    <button data-p="farm">③ 農家の登録</button>
+    <button data-p="help">④ 使い方</button>
+  </nav>
+</header>
+<main>
+<div id="nosupport" class="msg bad" style="display:none">
+  このブラウザではフォルダを扱えません。<b>Google Chrome</b> か <b>Microsoft Edge</b> でこのファイルを開いてください。
+</div>
+
+<!-- ① 取り込み -->
+<section class="page on" id="p-imp">
+  <div class="card">
+    <h2>1. フォルダを選ぶ</h2>
+    <p class="desc">「受付フォルダ」はiPhoneから取り込んだ写真を置く場所、「保存先フォルダ」は整理後の写真をしまう場所です。2回目からは選び直さなくても前回のフォルダを使います。</p>
+    <div class="folder">
+      <div class="fbox">
+        <div class="lab">受付フォルダ（iPhoneから取り込んだ写真）</div>
+        <div class="name none" id="srcName">未選択</div>
+        <button class="btn" id="pickSrc">フォルダを選ぶ</button>
+      </div>
+      <div class="fbox">
+        <div class="lab">保存先フォルダ（整理後の写真・一覧表）</div>
+        <div class="name none" id="dstName">未選択</div>
+        <button class="btn" id="pickDst">フォルダを選ぶ</button>
+      </div>
+    </div>
+    <div class="opts">
+      <label><input type="radio" name="mode" value="move" checked> 移動する（受付フォルダから消す）</label>
+      <label><input type="radio" name="mode" value="copy"> コピーする（受付フォルダに残す）</label>
+      <label><input type="checkbox" id="optVideo" checked> 動画も振り分ける</label>
+      <label><input type="checkbox" id="optSub" checked> サブフォルダの中も読む</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. 読み取り（まだファイルは動かしません）</h2>
+    <p class="desc">写真の位置情報と撮影日を読み取り、どの農家に振り分けるかを確認します。</p>
+    <div class="row"><button class="btn primary" id="scanBtn">写真を読み取る</button></div>
+    <div class="prog" id="scanProg"><div></div></div>
+    <div class="status" id="scanStatus"></div>
+    <div id="preview"></div>
+  </div>
+
+  <div class="card" id="runCard" style="display:none">
+    <h2>3. 振り分けを実行</h2>
+    <p class="desc" id="runDesc"></p>
+    <div class="row"><button class="btn primary" id="runBtn">振り分けを実行する</button></div>
+    <div class="prog" id="runProg"><div></div></div>
+    <div class="status" id="runStatus"></div>
+    <div id="runResult"></div>
+  </div>
+</section>
+
+<!-- ② 一覧 -->
+<section class="page" id="p-list">
+  <div class="card">
+    <h2>枚数表（農家 × 月）</h2>
+    <p class="desc">保存先フォルダの「写真一覧.csv」をもとに集計します。ライブフォトの動画部分や編集情報（.AAE）は数えません。</p>
+    <div class="row">
+      <button class="btn" id="loadLedger">保存先フォルダから読み込む</button>
+      <label>表示: <select id="pvMode"><option value="n">枚数</option><option value="gb">容量(GB)</option></select></label>
+      <label>種類: <select id="pvKind"><option value="all">写真＋動画</option><option value="写真">写真だけ</option><option value="動画">動画だけ</option></select></label>
+      <button class="btn" id="rebuild" title="保存先フォルダを手で整理し直したときに使います">フォルダを読み直して一覧を作り直す</button>
+    </div>
+    <div class="status" id="listStatus"></div>
+    <div class="tblwrap" id="pivot"></div>
+  </div>
+  <div class="card">
+    <h2>写真の一覧</h2>
+    <div class="row">
+      <label>農家: <select id="fFarm"></select></label>
+      <label>月: <select id="fMonth"></select></label>
+      <label>種類: <select id="fKind"><option value="">すべて</option><option>写真</option><option>動画</option></select></label>
+      <span class="muted" id="fCount"></span>
+    </div>
+    <p class="desc" style="margin-top:6px">ファイル名を押すと開きます（HEIC形式はブラウザで表示できないため、ダウンロードされます）。</p>
+    <div class="scroll" id="listTbl"></div>
+  </div>
+</section>
+
+<!-- ③ 農家 -->
+<section class="page" id="p-farm">
+  <div class="card">
+    <h2>農家の登録</h2>
+    <p class="desc">撮影場所が登録地点から「半径」以内なら、その農家に振り分けます。複数の農家が当てはまるときは一番近い農家にします。どこにも当てはまらない写真は「_未判定」フォルダに入ります。座標はGoogleマップで地点を右クリックするとコピーできます（「42.99, 142.96」の形のまま貼り付けられます）。</p>
+    <div class="tblwrap"><table id="farmTbl"></table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="addFarm">＋ 農家を追加</button>
+      <button class="btn primary" id="saveFarm">保存</button>
+      <button class="btn" id="resetFarm">登録をすべて消す</button>
+      <span class="status" id="farmStatus"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 使い方 -->
+<section class="page" id="p-help">
+  <div class="card">
+    <h2>普段の流れ</h2>
+    <ol class="steps">
+      <li><b>iPhoneをPCにケーブルでつなぐ</b>（iPhoneで「このコンピュータを信頼」を選ぶ）。</li>
+      <li><b>写真をPCの「受付フォルダ」に取り込む</b><br>
+        Windowsの場合：「フォト」アプリ →「インポート」→ iPhone → 取り込み先を受付フォルダにする。<br>
+        エクスプローラーで「Apple iPhone ＞ Internal Storage ＞ DCIM」から受付フォルダにコピーしても構いません。</li>
+      <li><b>このページで「写真を読み取る」→ 内容を確認 →「振り分けを実行する」</b>。</li>
+      <li><b>保存先フォルダに入ったことを確かめてから、iPhoneの写真を削除する</b>。</li>
+      <li><b>iPhoneの「写真」→「アルバム」→「最近削除した項目」も空にする</b>。ここを空にするまでiPhoneの空き容量は増えません。</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>はじめに一度だけ確認すること</h2>
+    <ol class="steps">
+      <li><b>カメラの位置情報をオンにする</b>：iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」→「カメラ」→「このAppの使用中」。</li>
+      <li><b>元の画質のまま転送する</b>：「設定」→「写真」→ いちばん下の「MacまたはPCに転送」を「元のフォーマットのまま」にする。位置情報はどちらの設定でも残りますが、こちらのほうが画質が落ちません。</li>
+      <li><b>iCloud写真を使っている場合</b>：iPhoneで削除するとiCloudからも消えます。必ずPCに入ったのを確かめてから削除してください。また「iPhoneのストレージを最適化」がオンだと、iPhoneの中には縮小版しか入っていないことがあります。その場合は iCloud.com や Windows用iCloud から元の写真を落としてください。</li>
+      <li><b>LINEやメールで受け取った写真</b>は位置情報が消えていることが多く、「_位置情報なし」に入ります。</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>保存先フォルダの中身</h2>
+<pre style="font-size:12.5px;background:var(--page);border-radius:8px;padding:10px;overflow-x:auto;margin:0">保存先フォルダ/
+├─ 白川牧場/
+│   ├─ 2026-11/   IMG_1234.HEIC  IMG_1234.MOV（ライブフォト）…
+│   └─ 2026-12/
+├─ コスモス/ …
+├─ _未判定/2026-12/       ← 位置情報はあるが、どの農家にも当てはまらない
+├─ _位置情報なし/2026-12/ ← 位置情報がない（スクショ・LINE画像など）
+├─ 写真一覧.csv          ← 1ファイル1行（Excelで開けます）
+└─ 枚数表.csv            ← 農家 × 月の枚数</pre>
+    <p class="desc" style="margin-top:8px">「_未判定」の写真は、①の読み取り結果から「この場所を農家として登録」を押すと、その場で振り分け先を変えられます。整理し終えた写真を後から振り分け直したいときは、保存先からその写真を受付フォルダへ戻して、もう一度実行してください。</p>
+  </div>
+</section>
+</main>
+
+<script>!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define("exifr",["exports"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).exifr={})}(this,(function(e){"use strict";function t(e,t,i){return t in e?Object.defineProperty(e,t,{value:i,enumerable:!0,configurable:!0,writable:!0}):e[t]=i,e}var i="undefined"!=typeof self?self:global;const s="undefined"!=typeof navigator,n=s&&"undefined"==typeof HTMLImageElement,r=!("undefined"==typeof global||"undefined"==typeof process||!process.versions||!process.versions.node),a=i.Buffer,o=i.BigInt,h=!!a,l=e=>u(e)?void 0:e,f=e=>void 0!==e;function u(e){return void 0===e||(e instanceof Map?0===e.size:0===Object.values(e).filter(f).length)}function d(e){let t=new Error(e);throw delete t.stack,t}function c(e){return""===(e=function(e){for(;e.endsWith("\0");)e=e.slice(0,-1);return e}(e).trim())?void 0:e}function g(e){let t=function(e){let t=0;return e.ifd0.enabled&&(t+=1024),e.exif.enabled&&(t+=2048),e.makerNote&&(t+=2048),e.userComment&&(t+=1024),e.gps.enabled&&(t+=512),e.interop.enabled&&(t+=100),e.ifd1.enabled&&(t+=1024),t+2048}(e);return e.jfif.enabled&&(t+=50),e.xmp.enabled&&(t+=2e4),e.iptc.enabled&&(t+=14e3),e.icc.enabled&&(t+=6e3),t}const p=e=>String.fromCharCode.apply(null,e),m="undefined"!=typeof TextDecoder?new TextDecoder("utf-8"):void 0;function y(e){return m?m.decode(e):h?Buffer.from(e).toString("utf8"):decodeURIComponent(escape(p(e)))}class b{static from(e,t){return e instanceof this&&e.le===t?e:new b(e,void 0,void 0,t)}constructor(e,t=0,i,s){if("boolean"==typeof s&&(this.le=s),Array.isArray(e)&&(e=new Uint8Array(e)),0===e)this.byteOffset=0,this.byteLength=0;else if(e instanceof ArrayBuffer){void 0===i&&(i=e.byteLength-t);let s=new DataView(e,t,i);this._swapDataView(s)}else if(e instanceof Uint8Array||e instanceof DataView||e instanceof b){void 0===i&&(i=e.byteLength-t),(t+=e.byteOffset)+i>e.byteOffset+e.byteLength&&d("Creating view outside of available memory in ArrayBuffer");let s=new DataView(e.buffer,t,i);this._swapDataView(s)}else if("number"==typeof e){let t=new DataView(new ArrayBuffer(e));this._swapDataView(t)}else d("Invalid input argument for BufferView: "+e)}_swapArrayBuffer(e){this._swapDataView(new DataView(e))}_swapBuffer(e){this._swapDataView(new DataView(e.buffer,e.byteOffset,e.byteLength))}_swapDataView(e){this.dataView=e,this.buffer=e.buffer,this.byteOffset=e.byteOffset,this.byteLength=e.byteLength}_lengthToEnd(e){return this.byteLength-e}set(e,t,i=b){return e instanceof DataView||e instanceof b?e=new Uint8Array(e.buffer,e.byteOffset,e.byteLength):e instanceof ArrayBuffer&&(e=new Uint8Array(e)),e instanceof Uint8Array||d("BufferView.set(): Invalid data argument."),this.toUint8().set(e,t),new i(this,t,e.byteLength)}subarray(e,t){return t=t||this._lengthToEnd(e),new b(this,e,t)}toUint8(){return new Uint8Array(this.buffer,this.byteOffset,this.byteLength)}getUint8Array(e,t){return new Uint8Array(this.buffer,this.byteOffset+e,t)}getString(e=0,t=this.byteLength){return y(this.getUint8Array(e,t))}getLatin1String(e=0,t=this.byteLength){let i=this.getUint8Array(e,t);return p(i)}getUnicodeString(e=0,t=this.byteLength){const i=[];for(let s=0;s<t&&e+s<this.byteLength;s+=2)i.push(this.getUint16(e+s));return p(i)}getInt8(e){return this.dataView.getInt8(e)}getUint8(e){return this.dataView.getUint8(e)}getInt16(e,t=this.le){return this.dataView.getInt16(e,t)}getInt32(e,t=this.le){return this.dataView.getInt32(e,t)}getUint16(e,t=this.le){return this.dataView.getUint16(e,t)}getUint32(e,t=this.le){return this.dataView.getUint32(e,t)}getFloat32(e,t=this.le){return this.dataView.getFloat32(e,t)}getFloat64(e,t=this.le){return this.dataView.getFloat64(e,t)}getFloat(e,t=this.le){return this.dataView.getFloat32(e,t)}getDouble(e,t=this.le){return this.dataView.getFloat64(e,t)}getUintBytes(e,t,i){switch(t){case 1:return this.getUint8(e,i);case 2:return this.getUint16(e,i);case 4:return this.getUint32(e,i);case 8:return this.getUint64&&this.getUint64(e,i)}}getUint(e,t,i){switch(t){case 8:return this.getUint8(e,i);case 16:return this.getUint16(e,i);case 32:return this.getUint32(e,i);case 64:return this.getUint64&&this.getUint64(e,i)}}toString(e){return this.dataView.toString(e,this.constructor.name)}ensureChunk(){}}function S(e,t){d(`${e} '${t}' was not loaded, try using full build of exifr.`)}class w extends Map{constructor(e){super(),this.kind=e}get(e,t){return this.has(e)||S(this.kind,e),t&&(e in t||function(e,t){d(`Unknown ${e} '${t}'.`)}(this.kind,e),t[e].enabled||S(this.kind,e)),super.get(e)}keyList(){return Array.from(this.keys())}}var k=new w("file parser"),v=new w("segment parser"),O=new w("file reader");let x=i.fetch;const C="Invalid input argument";function P(e,t){return(i=e).startsWith("data:")||i.length>1e4?U(e,t,"base64"):r&&e.includes("://")?A(e,t,"url",B):r?U(e,t,"fs"):s?A(e,t,"url",B):void d(C);var i}async function A(e,t,i,s){return O.has(i)?U(e,t,i):s?async function(e,t){let i=await t(e);return new b(i)}(e,s):void d(`Parser ${i} is not loaded`)}async function U(e,t,i){let s=new(O.get(i))(e,t);return await s.read(),s}const B=e=>x(e).then((e=>e.arrayBuffer())),I=e=>new Promise(((t,i)=>{let s=new FileReader;s.onloadend=()=>t(s.result||new ArrayBuffer),s.onerror=i,s.readAsArrayBuffer(e)}));class F extends Map{get tagKeys(){return this.allKeys||(this.allKeys=Array.from(this.keys())),this.allKeys}get tagValues(){return this.allValues||(this.allValues=Array.from(this.values())),this.allValues}}function L(e,t,i){let s=new F;for(let[e,t]of i)s.set(e,t);if(Array.isArray(t))for(let i of t)e.set(i,s);else e.set(t,s);return s}function D(e,t,i){let s,n=e.get(t);for(s of i)n.set(s[0],s[1])}const T=new Map,z=new Map,N=new Map,V=37500,M=37510,E=33723,R=34675,j=34665,G=34853,_=40965,H=["chunked","firstChunkSize","firstChunkSizeNode","firstChunkSizeBrowser","chunkSize","chunkLimit"],W=["jfif","xmp","icc","iptc","ihdr"],$=["tiff",...W],K=["ifd0","ifd1","exif","gps","interop"],X=[...$,...K],Y=["makerNote","userComment"],q=["translateKeys","translateValues","reviveValues","multiSegment"],J=[...q,"sanitize","mergeOutput","silentErrors"];class Z{get translate(){return this.translateKeys||this.translateValues||this.reviveValues}}class Q extends Z{get needed(){return this.enabled||this.deps.size>0}constructor(e,i,s,n){if(super(),t(this,"enabled",!1),t(this,"skip",new Set),t(this,"pick",new Set),t(this,"deps",new Set),t(this,"translateKeys",!1),t(this,"translateValues",!1),t(this,"reviveValues",!1),this.key=e,this.enabled=i,this.parse=this.enabled,this.applyInheritables(n),this.canBeFiltered=K.includes(e),this.canBeFiltered&&(this.dict=T.get(e)),void 0!==s)if(Array.isArray(s))this.parse=this.enabled=!0,this.canBeFiltered&&s.length>0&&this.translateTagSet(s,this.pick);else if("object"==typeof s){if(this.enabled=!0,this.parse=!1!==s.parse,this.canBeFiltered){let{pick:e,skip:t}=s;e&&e.length>0&&this.translateTagSet(e,this.pick),t&&t.length>0&&this.translateTagSet(t,this.skip)}this.applyInheritables(s)}else!0===s||!1===s?this.parse=this.enabled=s:d(`Invalid options argument: ${s}`)}applyInheritables(e){let t,i;for(t of q)i=e[t],void 0!==i&&(this[t]=i)}translateTagSet(e,t){if(this.dict){let i,s,{tagKeys:n,tagValues:r}=this.dict;for(i of e)"string"==typeof i?(s=r.indexOf(i),-1===s&&(s=n.indexOf(Number(i))),-1!==s&&t.add(Number(n[s]))):t.add(i)}else for(let i of e)t.add(i)}finalizeFilters(){!this.enabled&&this.deps.size>0?(this.enabled=!0,re(this.pick,this.deps)):this.enabled&&this.pick.size>0&&re(this.pick,this.deps)}}var ee={jfif:!1,tiff:!0,xmp:!1,icc:!1,iptc:!1,ifd0:!0,ifd1:!1,exif:!0,gps:!0,interop:!1,ihdr:void 0,makerNote:!1,userComment:!1,multiSegment:!1,skip:[],pick:[],translateKeys:!0,translateValues:!0,reviveValues:!0,sanitize:!0,mergeOutput:!0,silentErrors:!0,chunked:!0,firstChunkSize:void 0,firstChunkSizeNode:512,firstChunkSizeBrowser:65536,chunkSize:65536,chunkLimit:5},te=new Map;class ie extends Z{static useCached(e){let t=te.get(e);return void 0!==t||(t=new this(e),te.set(e,t)),t}constructor(e){super(),!0===e?this.setupFromTrue():void 0===e?this.setupFromUndefined():Array.isArray(e)?this.setupFromArray(e):"object"==typeof e?this.setupFromObject(e):d(`Invalid options argument ${e}`),void 0===this.firstChunkSize&&(this.firstChunkSize=s?this.firstChunkSizeBrowser:this.firstChunkSizeNode),this.mergeOutput&&(this.ifd1.enabled=!1),this.filterNestedSegmentTags(),this.traverseTiffDependencyTree(),this.checkLoadedPlugins()}setupFromUndefined(){let e;for(e of H)this[e]=ee[e];for(e of J)this[e]=ee[e];for(e of Y)this[e]=ee[e];for(e of X)this[e]=new Q(e,ee[e],void 0,this)}setupFromTrue(){let e;for(e of H)this[e]=ee[e];for(e of J)this[e]=ee[e];for(e of Y)this[e]=!0;for(e of X)this[e]=new Q(e,!0,void 0,this)}setupFromArray(e){let t;for(t of H)this[t]=ee[t];for(t of J)this[t]=ee[t];for(t of Y)this[t]=ee[t];for(t of X)this[t]=new Q(t,!1,void 0,this);this.setupGlobalFilters(e,void 0,K)}setupFromObject(e){let t;for(t of(K.ifd0=K.ifd0||K.image,K.ifd1=K.ifd1||K.thumbnail,Object.assign(this,e),H))this[t]=ne(e[t],ee[t]);for(t of J)this[t]=ne(e[t],ee[t]);for(t of Y)this[t]=ne(e[t],ee[t]);for(t of $)this[t]=new Q(t,ee[t],e[t],this);for(t of K)this[t]=new Q(t,ee[t],e[t],this.tiff);this.setupGlobalFilters(e.pick,e.skip,K,X),!0===e.tiff?this.batchEnableWithBool(K,!0):!1===e.tiff?this.batchEnableWithUserValue(K,e):Array.isArray(e.tiff)?this.setupGlobalFilters(e.tiff,void 0,K):"object"==typeof e.tiff&&this.setupGlobalFilters(e.tiff.pick,e.tiff.skip,K)}batchEnableWithBool(e,t){for(let i of e)this[i].enabled=t}batchEnableWithUserValue(e,t){for(let i of e){let e=t[i];this[i].enabled=!1!==e&&void 0!==e}}setupGlobalFilters(e,t,i,s=i){if(e&&e.length){for(let e of s)this[e].enabled=!1;let t=se(e,i);for(let[e,i]of t)re(this[e].pick,i),this[e].enabled=!0}else if(t&&t.length){let e=se(t,i);for(let[t,i]of e)re(this[t].skip,i)}}filterNestedSegmentTags(){let{ifd0:e,exif:t,xmp:i,iptc:s,icc:n}=this;this.makerNote?t.deps.add(V):t.skip.add(V),this.userComment?t.deps.add(M):t.skip.add(M),i.enabled||e.skip.add(700),s.enabled||e.skip.add(E),n.enabled||e.skip.add(R)}traverseTiffDependencyTree(){let{ifd0:e,exif:t,gps:i,interop:s}=this;s.needed&&(t.deps.add(_),e.deps.add(_)),t.needed&&e.deps.add(j),i.needed&&e.deps.add(G),this.tiff.enabled=K.some((e=>!0===this[e].enabled))||this.makerNote||this.userComment;for(let e of K)this[e].finalizeFilters()}get onlyTiff(){return!W.map((e=>this[e].enabled)).some((e=>!0===e))&&this.tiff.enabled}checkLoadedPlugins(){for(let e of $)this[e].enabled&&!v.has(e)&&S("segment parser",e)}}function se(e,t){let i,s,n,r,a=[];for(n of t){for(r of(i=T.get(n),s=[],i))(e.includes(r[0])||e.includes(r[1]))&&s.push(r[0]);s.length&&a.push([n,s])}return a}function ne(e,t){return void 0!==e?e:void 0!==t?t:void 0}function re(e,t){for(let i of t)e.add(i)}t(ie,"default",ee);class ae{constructor(e){t(this,"parsers",{}),t(this,"output",{}),t(this,"errors",[]),t(this,"pushToErrors",(e=>this.errors.push(e))),this.options=ie.useCached(e)}async read(e){this.file=await function(e,t){return"string"==typeof e?P(e,t):s&&!n&&e instanceof HTMLImageElement?P(e.src,t):e instanceof Uint8Array||e instanceof ArrayBuffer||e instanceof DataView?new b(e):s&&e instanceof Blob?A(e,t,"blob",I):void d(C)}(e,this.options)}setup(){if(this.fileParser)return;let{file:e}=this,t=e.getUint16(0);for(let[i,s]of k)if(s.canHandle(e,t))return this.fileParser=new s(this.options,this.file,this.parsers),e[i]=!0;this.file.close&&this.file.close(),d("Unknown file format")}async parse(){let{output:e,errors:t}=this;return this.setup(),this.options.silentErrors?(await this.executeParsers().catch(this.pushToErrors),t.push(...this.fileParser.errors)):await this.executeParsers(),this.file.close&&this.file.close(),this.options.silentErrors&&t.length>0&&(e.errors=t),l(e)}async executeParsers(){let{output:e}=this;await this.fileParser.parse();let t=Object.values(this.parsers).map((async t=>{let i=await t.parse();t.assignToOutput(e,i)}));this.options.silentErrors&&(t=t.map((e=>e.catch(this.pushToErrors)))),await Promise.all(t)}async extractThumbnail(){this.setup();let{options:e,file:t}=this,i=v.get("tiff",e);var s;if(t.tiff?s={start:0,type:"tiff"}:t.jpeg&&(s=await this.fileParser.getOrFindSegment("tiff")),void 0===s)return;let n=await this.fileParser.ensureSegmentChunk(s),r=this.parsers.tiff=new i(n,e,t),a=await r.extractThumbnail();return t.close&&t.close(),a}}async function oe(e,t){let i=new ae(t);return await i.read(e),i.parse()}var he=Object.freeze({__proto__:null,parse:oe,Exifr:ae,fileParsers:k,segmentParsers:v,fileReaders:O,tagKeys:T,tagValues:z,tagRevivers:N,createDictionary:L,extendDictionary:D,fetchUrlAsArrayBuffer:B,readBlobAsArrayBuffer:I,chunkedProps:H,otherSegments:W,segments:$,tiffBlocks:K,segmentsAndBlocks:X,tiffExtractables:Y,inheritables:q,allFormatters:J,Options:ie});class le{constructor(e,i,s){t(this,"errors",[]),t(this,"ensureSegmentChunk",(async e=>{let t=e.start,i=e.size||65536;if(this.file.chunked)if(this.file.available(t,i))e.chunk=this.file.subarray(t,i);else try{e.chunk=await this.file.readChunk(t,i)}catch(t){d(`Couldn't read segment: ${JSON.stringify(e)}. ${t.message}`)}else this.file.byteLength>t+i?e.chunk=this.file.subarray(t,i):void 0===e.size?e.chunk=this.file.subarray(t):d("Segment unreachable: "+JSON.stringify(e));return e.chunk})),this.extendOptions&&this.extendOptions(e),this.options=e,this.file=i,this.parsers=s}injectSegment(e,t){this.options[e].enabled&&this.createParser(e,t)}createParser(e,t){let i=new(v.get(e))(t,this.options,this.file);return this.parsers[e]=i}createParsers(e){for(let t of e){let{type:e,chunk:i}=t,s=this.options[e];if(s&&s.enabled){let t=this.parsers[e];t&&t.append||t||this.createParser(e,i)}}}async readSegments(e){let t=e.map(this.ensureSegmentChunk);await Promise.all(t)}}class fe{static findPosition(e,t){let i=e.getUint16(t+2)+2,s="function"==typeof this.headerLength?this.headerLength(e,t,i):this.headerLength,n=t+s,r=i-s;return{offset:t,length:i,headerLength:s,start:n,size:r,end:n+r}}static parse(e,t={}){return new this(e,new ie({[this.type]:t}),e).parse()}normalizeInput(e){return e instanceof b?e:new b(e)}constructor(e,i={},s){t(this,"errors",[]),t(this,"raw",new Map),t(this,"handleError",(e=>{if(!this.options.silentErrors)throw e;this.errors.push(e.message)})),this.chunk=this.normalizeInput(e),this.file=s,this.type=this.constructor.type,this.globalOptions=this.options=i,this.localOptions=i[this.type],this.canTranslate=this.localOptions&&this.localOptions.translate}translate(){this.canTranslate&&(this.translated=this.translateBlock(this.raw,this.type))}get output(){return this.translated?this.translated:this.raw?Object.fromEntries(this.raw):void 0}translateBlock(e,t){let i=N.get(t),s=z.get(t),n=T.get(t),r=this.options[t],a=r.reviveValues&&!!i,o=r.translateValues&&!!s,h=r.translateKeys&&!!n,l={};for(let[t,r]of e)a&&i.has(t)?r=i.get(t)(r):o&&s.has(t)&&(r=this.translateValue(r,s.get(t))),h&&n.has(t)&&(t=n.get(t)||t),l[t]=r;return l}translateValue(e,t){return t[e]||t.DEFAULT||e}assignToOutput(e,t){this.assignObjectToOutput(e,this.constructor.type,t)}assignObjectToOutput(e,t,i){if(this.globalOptions.mergeOutput)return Object.assign(e,i);e[t]?Object.assign(e[t],i):e[t]=i}}t(fe,"headerLength",4),t(fe,"type",void 0),t(fe,"multiSegment",!1),t(fe,"canHandle",(()=>!1));function ue(e){return 192===e||194===e||196===e||219===e||221===e||218===e||254===e}function de(e){return e>=224&&e<=239}function ce(e,t,i){for(let[s,n]of v)if(n.canHandle(e,t,i))return s}class ge extends le{constructor(...e){super(...e),t(this,"appSegments",[]),t(this,"jpegSegments",[]),t(this,"unknownSegments",[])}static canHandle(e,t){return 65496===t}async parse(){await this.findAppSegments(),await this.readSegments(this.appSegments),this.mergeMultiSegments(),this.createParsers(this.mergedAppSegments||this.appSegments)}setupSegmentFinderArgs(e){!0===e?(this.findAll=!0,this.wanted=new Set(v.keyList())):(e=void 0===e?v.keyList().filter((e=>this.options[e].enabled)):e.filter((e=>this.options[e].enabled&&v.has(e))),this.findAll=!1,this.remaining=new Set(e),this.wanted=new Set(e)),this.unfinishedMultiSegment=!1}async findAppSegments(e=0,t){this.setupSegmentFinderArgs(t);let{file:i,findAll:s,wanted:n,remaining:r}=this;if(!s&&this.file.chunked&&(s=Array.from(n).some((e=>{let t=v.get(e),i=this.options[e];return t.multiSegment&&i.multiSegment})),s&&await this.file.readWhole()),e=this.findAppSegmentsInRange(e,i.byteLength),!this.options.onlyTiff&&i.chunked){let t=!1;for(;r.size>0&&!t&&(i.canReadNextChunk||this.unfinishedMultiSegment);){let{nextChunkOffset:s}=i,n=this.appSegments.some((e=>!this.file.available(e.offset||e.start,e.length||e.size)));if(t=e>s&&!n?!await i.readNextChunk(e):!await i.readNextChunk(s),void 0===(e=this.findAppSegmentsInRange(e,i.byteLength)))return}}}findAppSegmentsInRange(e,t){t-=2;let i,s,n,r,a,o,{file:h,findAll:l,wanted:f,remaining:u,options:d}=this;for(;e<t;e++)if(255===h.getUint8(e))if(i=h.getUint8(e+1),de(i)){if(s=h.getUint16(e+2),n=ce(h,e,s),n&&f.has(n)&&(r=v.get(n),a=r.findPosition(h,e),o=d[n],a.type=n,this.appSegments.push(a),!l&&(r.multiSegment&&o.multiSegment?(this.unfinishedMultiSegment=a.chunkNumber<a.chunkCount,this.unfinishedMultiSegment||u.delete(n)):u.delete(n),0===u.size)))break;d.recordUnknownSegments&&(a=fe.findPosition(h,e),a.marker=i,this.unknownSegments.push(a)),e+=s+1}else if(ue(i)){if(s=h.getUint16(e+2),218===i&&!1!==d.stopAfterSos)return;d.recordJpegSegments&&this.jpegSegments.push({offset:e,length:s,marker:i}),e+=s+1}return e}mergeMultiSegments(){if(!this.appSegments.some((e=>e.multiSegment)))return;let e=function(e,t){let i,s,n,r=new Map;for(let a=0;a<e.length;a++)i=e[a],s=i[t],r.has(s)?n=r.get(s):r.set(s,n=[]),n.push(i);return Array.from(r)}(this.appSegments,"type");this.mergedAppSegments=e.map((([e,t])=>{let i=v.get(e,this.options);if(i.handleMultiSegments){return{type:e,chunk:i.handleMultiSegments(t)}}return t[0]}))}getSegment(e){return this.appSegments.find((t=>t.type===e))}async getOrFindSegment(e){let t=this.getSegment(e);return void 0===t&&(await this.findAppSegments(0,[e]),t=this.getSegment(e)),t}}t(ge,"type","jpeg"),k.set("jpeg",ge);const pe=[void 0,1,1,2,4,8,1,1,2,4,8,4,8,4];class me extends fe{parseHeader(){var e=this.chunk.getUint16();18761===e?this.le=!0:19789===e&&(this.le=!1),this.chunk.le=this.le,this.headerParsed=!0}parseTags(e,t,i=new Map){let{pick:s,skip:n}=this.options[t];s=new Set(s);let r=s.size>0,a=0===n.size,o=this.chunk.getUint16(e);e+=2;for(let h=0;h<o;h++){let o=this.chunk.getUint16(e);if(r){if(s.has(o)&&(i.set(o,this.parseTag(e,o,t)),s.delete(o),0===s.size))break}else!a&&n.has(o)||i.set(o,this.parseTag(e,o,t));e+=12}return i}parseTag(e,t,i){let{chunk:s}=this,n=s.getUint16(e+2),r=s.getUint32(e+4),a=pe[n];if(a*r<=4?e+=8:e=s.getUint32(e+8),(n<1||n>13)&&d(`Invalid TIFF value type. block: ${i.toUpperCase()}, tag: ${t.toString(16)}, type: ${n}, offset ${e}`),e>s.byteLength&&d(`Invalid TIFF value offset. block: ${i.toUpperCase()}, tag: ${t.toString(16)}, type: ${n}, offset ${e} is outside of chunk size ${s.byteLength}`),1===n)return s.getUint8Array(e,r);if(2===n)return c(s.getString(e,r));if(7===n)return s.getUint8Array(e,r);if(1===r)return this.parseTagValue(n,e);{let t=new(function(e){switch(e){case 1:return Uint8Array;case 3:return Uint16Array;case 4:return Uint32Array;case 5:return Array;case 6:return Int8Array;case 8:return Int16Array;case 9:return Int32Array;case 10:return Array;case 11:return Float32Array;case 12:return Float64Array;default:return Array}}(n))(r),i=a;for(let s=0;s<r;s++)t[s]=this.parseTagValue(n,e),e+=i;return t}}parseTagValue(e,t){let{chunk:i}=this;switch(e){case 1:return i.getUint8(t);case 3:return i.getUint16(t);case 4:return i.getUint32(t);case 5:return i.getUint32(t)/i.getUint32(t+4);case 6:return i.getInt8(t);case 8:return i.getInt16(t);case 9:return i.getInt32(t);case 10:return i.getInt32(t)/i.getInt32(t+4);case 11:return i.getFloat(t);case 12:return i.getDouble(t);case 13:return i.getUint32(t);default:d(`Invalid tiff type ${e}`)}}}class ye extends me{static canHandle(e,t){return 225===e.getUint8(t+1)&&1165519206===e.getUint32(t+4)&&0===e.getUint16(t+8)}async parse(){this.parseHeader();let{options:e}=this;return e.ifd0.enabled&&await this.parseIfd0Block(),e.exif.enabled&&await this.safeParse("parseExifBlock"),e.gps.enabled&&await this.safeParse("parseGpsBlock"),e.interop.enabled&&await this.safeParse("parseInteropBlock"),e.ifd1.enabled&&await this.safeParse("parseThumbnailBlock"),this.createOutput()}safeParse(e){let t=this[e]();return void 0!==t.catch&&(t=t.catch(this.handleError)),t}findIfd0Offset(){void 0===this.ifd0Offset&&(this.ifd0Offset=this.chunk.getUint32(4))}findIfd1Offset(){if(void 0===this.ifd1Offset){this.findIfd0Offset();let e=this.chunk.getUint16(this.ifd0Offset),t=this.ifd0Offset+2+12*e;this.ifd1Offset=this.chunk.getUint32(t)}}parseBlock(e,t){let i=new Map;return this[t]=i,this.parseTags(e,t,i),i}async parseIfd0Block(){if(this.ifd0)return;let{file:e}=this;this.findIfd0Offset(),this.ifd0Offset<8&&d("Malformed EXIF data"),!e.chunked&&this.ifd0Offset>e.byteLength&&d(`IFD0 offset points to outside of file.\nthis.ifd0Offset: ${this.ifd0Offset}, file.byteLength: ${e.byteLength}`),e.tiff&&await e.ensureChunk(this.ifd0Offset,g(this.options));let t=this.parseBlock(this.ifd0Offset,"ifd0");return 0!==t.size?(this.exifOffset=t.get(j),this.interopOffset=t.get(_),this.gpsOffset=t.get(G),this.xmp=t.get(700),this.iptc=t.get(E),this.icc=t.get(R),this.options.sanitize&&(t.delete(j),t.delete(_),t.delete(G),t.delete(700),t.delete(E),t.delete(R)),t):void 0}async parseExifBlock(){if(this.exif)return;if(this.ifd0||await this.parseIfd0Block(),void 0===this.exifOffset)return;this.file.tiff&&await this.file.ensureChunk(this.exifOffset,g(this.options));let e=this.parseBlock(this.exifOffset,"exif");return this.interopOffset||(this.interopOffset=e.get(_)),this.makerNote=e.get(V),this.userComment=e.get(M),this.options.sanitize&&(e.delete(_),e.delete(V),e.delete(M)),this.unpack(e,41728),this.unpack(e,41729),e}unpack(e,t){let i=e.get(t);i&&1===i.length&&e.set(t,i[0])}async parseGpsBlock(){if(this.gps)return;if(this.ifd0||await this.parseIfd0Block(),void 0===this.gpsOffset)return;let e=this.parseBlock(this.gpsOffset,"gps");return e&&e.has(2)&&e.has(4)&&(e.set("latitude",be(...e.get(2),e.get(1))),e.set("longitude",be(...e.get(4),e.get(3)))),e}async parseInteropBlock(){if(!this.interop&&(this.ifd0||await this.parseIfd0Block(),void 0!==this.interopOffset||this.exif||await this.parseExifBlock(),void 0!==this.interopOffset))return this.parseBlock(this.interopOffset,"interop")}async parseThumbnailBlock(e=!1){if(!this.ifd1&&!this.ifd1Parsed&&(!this.options.mergeOutput||e))return this.findIfd1Offset(),this.ifd1Offset>0&&(this.parseBlock(this.ifd1Offset,"ifd1"),this.ifd1Parsed=!0),this.ifd1}async extractThumbnail(){if(this.headerParsed||this.parseHeader(),this.ifd1Parsed||await this.parseThumbnailBlock(!0),void 0===this.ifd1)return;let e=this.ifd1.get(513),t=this.ifd1.get(514);return this.chunk.getUint8Array(e,t)}get image(){return this.ifd0}get thumbnail(){return this.ifd1}createOutput(){let e,t,i,s={};for(t of K)if(e=this[t],!u(e))if(i=this.canTranslate?this.translateBlock(e,t):Object.fromEntries(e),this.options.mergeOutput){if("ifd1"===t)continue;Object.assign(s,i)}else s[t]=i;return this.makerNote&&(s.makerNote=this.makerNote),this.userComment&&(s.userComment=this.userComment),s}assignToOutput(e,t){if(this.globalOptions.mergeOutput)Object.assign(e,t);else for(let[i,s]of Object.entries(t))this.assignObjectToOutput(e,i,s)}}function be(e,t,i,s){var n=e+t/60+i/3600;return"S"!==s&&"W"!==s||(n*=-1),n}t(ye,"type","tiff"),t(ye,"headerLength",10),v.set("tiff",ye);var Se=Object.freeze({__proto__:null,default:he,Exifr:ae,fileParsers:k,segmentParsers:v,fileReaders:O,tagKeys:T,tagValues:z,tagRevivers:N,createDictionary:L,extendDictionary:D,fetchUrlAsArrayBuffer:B,readBlobAsArrayBuffer:I,chunkedProps:H,otherSegments:W,segments:$,tiffBlocks:K,segmentsAndBlocks:X,tiffExtractables:Y,inheritables:q,allFormatters:J,Options:ie,parse:oe});const we={ifd0:!1,ifd1:!1,exif:!1,gps:!1,interop:!1,sanitize:!1,reviveValues:!0,translateKeys:!1,translateValues:!1,mergeOutput:!1},ke=Object.assign({},we,{firstChunkSize:4e4,gps:[1,2,3,4]});async function ve(e){let t=new ae(ke);await t.read(e);let i=await t.parse();if(i&&i.gps){let{latitude:e,longitude:t}=i.gps;return{latitude:e,longitude:t}}}const Oe=Object.assign({},we,{tiff:!1,ifd1:!0,mergeOutput:!1});async function xe(e){let t=new ae(Oe);await t.read(e);let i=await t.extractThumbnail();return i&&h?a.from(i):i}async function Ce(e){let t=await this.thumbnail(e);if(void 0!==t){let e=new Blob([t]);return URL.createObjectURL(e)}}const Pe=Object.assign({},we,{firstChunkSize:4e4,ifd0:[274]});async function Ae(e){let t=new ae(Pe);await t.read(e);let i=await t.parse();if(i&&i.ifd0)return i.ifd0[274]}const Ue=Object.freeze({1:{dimensionSwapped:!1,scaleX:1,scaleY:1,deg:0,rad:0},2:{dimensionSwapped:!1,scaleX:-1,scaleY:1,deg:0,rad:0},3:{dimensionSwapped:!1,scaleX:1,scaleY:1,deg:180,rad:180*Math.PI/180},4:{dimensionSwapped:!1,scaleX:-1,scaleY:1,deg:180,rad:180*Math.PI/180},5:{dimensionSwapped:!0,scaleX:1,scaleY:-1,deg:90,rad:90*Math.PI/180},6:{dimensionSwapped:!0,scaleX:1,scaleY:1,deg:90,rad:90*Math.PI/180},7:{dimensionSwapped:!0,scaleX:1,scaleY:-1,deg:270,rad:270*Math.PI/180},8:{dimensionSwapped:!0,scaleX:1,scaleY:1,deg:270,rad:270*Math.PI/180}});if(e.rotateCanvas=!0,e.rotateCss=!0,"object"==typeof navigator){let t=navigator.userAgent;if(t.includes("iPad")||t.includes("iPhone")){let i=t.match(/OS (\d+)_(\d+)/);if(i){let[,t,s]=i,n=Number(t)+.1*Number(s);e.rotateCanvas=n<13.4,e.rotateCss=!1}}else if(t.includes("OS X 10")){let[,i]=t.match(/OS X 10[_.](\d+)/);e.rotateCanvas=e.rotateCss=Number(i)<15}if(t.includes("Chrome/")){let[,i]=t.match(/Chrome\/(\d+)/);e.rotateCanvas=e.rotateCss=Number(i)<81}else if(t.includes("Firefox/")){let[,i]=t.match(/Firefox\/(\d+)/);e.rotateCanvas=e.rotateCss=Number(i)<77}}async function Be(t){let i=await Ae(t);return Object.assign({canvas:e.rotateCanvas,css:e.rotateCss},Ue[i])}class Ie extends b{constructor(...e){super(...e),t(this,"ranges",new Fe),0!==this.byteLength&&this.ranges.add(0,this.byteLength)}_tryExtend(e,t,i){if(0===e&&0===this.byteLength&&i){let e=new DataView(i.buffer||i,i.byteOffset,i.byteLength);this._swapDataView(e)}else{let i=e+t;if(i>this.byteLength){let{dataView:e}=this._extend(i);this._swapDataView(e)}}}_extend(e){let t;t=h?a.allocUnsafe(e):new Uint8Array(e);let i=new DataView(t.buffer,t.byteOffset,t.byteLength);return t.set(new Uint8Array(this.buffer,this.byteOffset,this.byteLength),0),{uintView:t,dataView:i}}subarray(e,t,i=!1){return t=t||this._lengthToEnd(e),i&&this._tryExtend(e,t),this.ranges.add(e,t),super.subarray(e,t)}set(e,t,i=!1){i&&this._tryExtend(t,e.byteLength,e);let s=super.set(e,t);return this.ranges.add(t,s.byteLength),s}async ensureChunk(e,t){this.chunked&&(this.ranges.available(e,t)||await this.readChunk(e,t))}available(e,t){return this.ranges.available(e,t)}}class Fe{constructor(){t(this,"list",[])}get length(){return this.list.length}add(e,t,i=0){let s=e+t,n=this.list.filter((t=>Le(e,t.offset,s)||Le(e,t.end,s)));if(n.length>0){e=Math.min(e,...n.map((e=>e.offset))),s=Math.max(s,...n.map((e=>e.end))),t=s-e;let i=n.shift();i.offset=e,i.length=t,i.end=s,this.list=this.list.filter((e=>!n.includes(e)))}else this.list.push({offset:e,length:t,end:s})}available(e,t){let i=e+t;return this.list.some((t=>t.offset<=e&&i<=t.end))}}function Le(e,t,i){return e<=t&&t<=i}class De extends Ie{constructor(e,i){super(0),t(this,"chunksRead",0),this.input=e,this.options=i}async readWhole(){this.chunked=!1,await this.readChunk(this.nextChunkOffset)}async readChunked(){this.chunked=!0,await this.readChunk(0,this.options.firstChunkSize)}async readNextChunk(e=this.nextChunkOffset){if(this.fullyRead)return this.chunksRead++,!1;let t=this.options.chunkSize,i=await this.readChunk(e,t);return!!i&&i.byteLength===t}async readChunk(e,t){if(this.chunksRead++,0!==(t=this.safeWrapAddress(e,t)))return this._readChunk(e,t)}safeWrapAddress(e,t){return void 0!==this.size&&e+t>this.size?Math.max(0,this.size-e):t}get nextChunkOffset(){if(0!==this.ranges.list.length)return this.ranges.list[0].length}get canReadNextChunk(){return this.chunksRead<this.options.chunkLimit}get fullyRead(){return void 0!==this.size&&this.nextChunkOffset===this.size}read(){return this.options.chunked?this.readChunked():this.readWhole()}close(){}}O.set("blob",class extends De{async readWhole(){this.chunked=!1;let e=await I(this.input);this._swapArrayBuffer(e)}readChunked(){return this.chunked=!0,this.size=this.input.size,super.readChunked()}async _readChunk(e,t){let i=t?e+t:void 0,s=this.input.slice(e,i),n=await I(s);return this.set(n,e,!0)}});var Te=Object.freeze({__proto__:null,default:Se,Exifr:ae,fileParsers:k,segmentParsers:v,fileReaders:O,tagKeys:T,tagValues:z,tagRevivers:N,createDictionary:L,extendDictionary:D,fetchUrlAsArrayBuffer:B,readBlobAsArrayBuffer:I,chunkedProps:H,otherSegments:W,segments:$,tiffBlocks:K,segmentsAndBlocks:X,tiffExtractables:Y,inheritables:q,allFormatters:J,Options:ie,parse:oe,gpsOnlyOptions:ke,gps:ve,thumbnailOnlyOptions:Oe,thumbnail:xe,thumbnailUrl:Ce,orientationOnlyOptions:Pe,orientation:Ae,rotations:Ue,get rotateCanvas(){return e.rotateCanvas},get rotateCss(){return e.rotateCss},rotation:Be});O.set("url",class extends De{async readWhole(){this.chunked=!1;let e=await B(this.input);e instanceof ArrayBuffer?this._swapArrayBuffer(e):e instanceof Uint8Array&&this._swapBuffer(e)}async _readChunk(e,t){let i=t?e+t-1:void 0,s=this.options.httpHeaders||{};(e||i)&&(s.range=`bytes=${[e,i].join("-")}`);let n=await x(this.input,{headers:s}),r=await n.arrayBuffer(),a=r.byteLength;if(416!==n.status)return a!==t&&(this.size=e+a),this.set(r,e,!0)}});b.prototype.getUint64=function(e){let t=this.getUint32(e),i=this.getUint32(e+4);return t<1048575?t<<32|i:void 0!==typeof o?(console.warn("Using BigInt because of type 64uint but JS can only handle 53b numbers."),o(t)<<o(32)|o(i)):void d("Trying to read 64b value but JS can only handle 53b numbers.")};class ze extends le{parseBoxes(e=0){let t=[];for(;e<this.file.byteLength-4;){let i=this.parseBoxHead(e);if(t.push(i),0===i.length)break;e+=i.length}return t}parseSubBoxes(e){e.boxes=this.parseBoxes(e.start)}findBox(e,t){return void 0===e.boxes&&this.parseSubBoxes(e),e.boxes.find((e=>e.kind===t))}parseBoxHead(e){let t=this.file.getUint32(e),i=this.file.getString(e+4,4),s=e+8;return 1===t&&(t=this.file.getUint64(e+8),s+=8),{offset:e,length:t,kind:i,start:s}}parseBoxFullHead(e){if(void 0!==e.version)return;let t=this.file.getUint32(e.start);e.version=t>>24,e.start+=4}}class Ne extends ze{static canHandle(e,t){if(0!==t)return!1;let i=e.getUint16(2);if(i>50)return!1;let s=16,n=[];for(;s<i;)n.push(e.getString(s,4)),s+=4;return n.includes(this.type)}async parse(){let e=this.file.getUint32(0),t=this.parseBoxHead(e);for(;"meta"!==t.kind;)e+=t.length,await this.file.ensureChunk(e,16),t=this.parseBoxHead(e);await this.file.ensureChunk(t.offset,t.length),this.parseBoxFullHead(t),this.parseSubBoxes(t),this.options.icc.enabled&&await this.findIcc(t),this.options.tiff.enabled&&await this.findExif(t)}async registerSegment(e,t,i){await this.file.ensureChunk(t,i);let s=this.file.subarray(t,i);this.createParser(e,s)}async findIcc(e){let t=this.findBox(e,"iprp");if(void 0===t)return;let i=this.findBox(t,"ipco");if(void 0===i)return;let s=this.findBox(i,"colr");void 0!==s&&await this.registerSegment("icc",s.offset+12,s.length)}async findExif(e){let t=this.findBox(e,"iinf");if(void 0===t)return;let i=this.findBox(e,"iloc");if(void 0===i)return;let s=this.findExifLocIdInIinf(t),n=this.findExtentInIloc(i,s);if(void 0===n)return;let[r,a]=n;await this.file.ensureChunk(r,a);let o=4+this.file.getUint32(r);r+=o,a-=o,await this.registerSegment("tiff",r,a)}findExifLocIdInIinf(e){this.parseBoxFullHead(e);let t,i,s,n,r=e.start,a=this.file.getUint16(r);for(r+=2;a--;){if(t=this.parseBoxHead(r),this.parseBoxFullHead(t),i=t.start,t.version>=2&&(s=3===t.version?4:2,n=this.file.getString(i+s+2,4),"Exif"===n))return this.file.getUintBytes(i,s);r+=t.length}}get8bits(e){let t=this.file.getUint8(e);return[t>>4,15&t]}findExtentInIloc(e,t){this.parseBoxFullHead(e);let i=e.start,[s,n]=this.get8bits(i++),[r,a]=this.get8bits(i++),o=2===e.version?4:2,h=1===e.version||2===e.version?2:0,l=a+s+n,f=2===e.version?4:2,u=this.file.getUintBytes(i,f);for(i+=f;u--;){let e=this.file.getUintBytes(i,o);i+=o+h+2+r;let f=this.file.getUint16(i);if(i+=2,e===t)return f>1&&console.warn("ILOC box has more than one extent but we're only processing one\nPlease create an issue at https://github.com/MikeKovarik/exifr with this file"),[this.file.getUintBytes(i+a,s),this.file.getUintBytes(i+a+s,n)];i+=f*l}}}class Ve extends Ne{}t(Ve,"type","heic");class Me extends Ne{}t(Me,"type","avif"),k.set("heic",Ve),k.set("avif",Me),L(T,["ifd0","ifd1"],[[256,"ImageWidth"],[257,"ImageHeight"],[258,"BitsPerSample"],[259,"Compression"],[262,"PhotometricInterpretation"],[270,"ImageDescription"],[271,"Make"],[272,"Model"],[273,"StripOffsets"],[274,"Orientation"],[277,"SamplesPerPixel"],[278,"RowsPerStrip"],[279,"StripByteCounts"],[282,"XResolution"],[283,"YResolution"],[284,"PlanarConfiguration"],[296,"ResolutionUnit"],[301,"TransferFunction"],[305,"Software"],[306,"ModifyDate"],[315,"Artist"],[316,"HostComputer"],[317,"Predictor"],[318,"WhitePoint"],[319,"PrimaryChromaticities"],[513,"ThumbnailOffset"],[514,"ThumbnailLength"],[529,"YCbCrCoefficients"],[530,"YCbCrSubSampling"],[531,"YCbCrPositioning"],[532,"ReferenceBlackWhite"],[700,"ApplicationNotes"],[33432,"Copyright"],[33723,"IPTC"],[34665,"ExifIFD"],[34675,"ICC"],[34853,"GpsIFD"],[330,"SubIFD"],[40965,"InteropIFD"],[40091,"XPTitle"],[40092,"XPComment"],[40093,"XPAuthor"],[40094,"XPKeywords"],[40095,"XPSubject"]]),L(T,"exif",[[33434,"ExposureTime"],[33437,"FNumber"],[34850,"ExposureProgram"],[34852,"SpectralSensitivity"],[34855,"ISO"],[34858,"TimeZoneOffset"],[34859,"SelfTimerMode"],[34864,"SensitivityType"],[34865,"StandardOutputSensitivity"],[34866,"RecommendedExposureIndex"],[34867,"ISOSpeed"],[34868,"ISOSpeedLatitudeyyy"],[34869,"ISOSpeedLatitudezzz"],[36864,"ExifVersion"],[36867,"DateTimeOriginal"],[36868,"CreateDate"],[36873,"GooglePlusUploadCode"],[36880,"OffsetTime"],[36881,"OffsetTimeOriginal"],[36882,"OffsetTimeDigitized"],[37121,"ComponentsConfiguration"],[37122,"CompressedBitsPerPixel"],[37377,"ShutterSpeedValue"],[37378,"ApertureValue"],[37379,"BrightnessValue"],[37380,"ExposureCompensation"],[37381,"MaxApertureValue"],[37382,"SubjectDistance"],[37383,"MeteringMode"],[37384,"LightSource"],[37385,"Flash"],[37386,"FocalLength"],[37393,"ImageNumber"],[37394,"SecurityClassification"],[37395,"ImageHistory"],[37396,"SubjectArea"],[37500,"MakerNote"],[37510,"UserComment"],[37520,"SubSecTime"],[37521,"SubSecTimeOriginal"],[37522,"SubSecTimeDigitized"],[37888,"AmbientTemperature"],[37889,"Humidity"],[37890,"Pressure"],[37891,"WaterDepth"],[37892,"Acceleration"],[37893,"CameraElevationAngle"],[40960,"FlashpixVersion"],[40961,"ColorSpace"],[40962,"ExifImageWidth"],[40963,"ExifImageHeight"],[40964,"RelatedSoundFile"],[41483,"FlashEnergy"],[41486,"FocalPlaneXResolution"],[41487,"FocalPlaneYResolution"],[41488,"FocalPlaneResolutionUnit"],[41492,"SubjectLocation"],[41493,"ExposureIndex"],[41495,"SensingMethod"],[41728,"FileSource"],[41729,"SceneType"],[41730,"CFAPattern"],[41985,"CustomRendered"],[41986,"ExposureMode"],[41987,"WhiteBalance"],[41988,"DigitalZoomRatio"],[41989,"FocalLengthIn35mmFormat"],[41990,"SceneCaptureType"],[41991,"GainControl"],[41992,"Contrast"],[41993,"Saturation"],[41994,"Sharpness"],[41996,"SubjectDistanceRange"],[42016,"ImageUniqueID"],[42032,"OwnerName"],[42033,"SerialNumber"],[42034,"LensInfo"],[42035,"LensMake"],[42036,"LensModel"],[42037,"LensSerialNumber"],[42080,"CompositeImage"],[42081,"CompositeImageCount"],[42082,"CompositeImageExposureTimes"],[42240,"Gamma"],[59932,"Padding"],[59933,"OffsetSchema"],[65e3,"OwnerName"],[65001,"SerialNumber"],[65002,"Lens"],[65100,"RawFile"],[65101,"Converter"],[65102,"WhiteBalance"],[65105,"Exposure"],[65106,"Shadows"],[65107,"Brightness"],[65108,"Contrast"],[65109,"Saturation"],[65110,"Sharpness"],[65111,"Smoothness"],[65112,"MoireFilter"],[40965,"InteropIFD"]]),L(T,"gps",[[0,"GPSVersionID"],[1,"GPSLatitudeRef"],[2,"GPSLatitude"],[3,"GPSLongitudeRef"],[4,"GPSLongitude"],[5,"GPSAltitudeRef"],[6,"GPSAltitude"],[7,"GPSTimeStamp"],[8,"GPSSatellites"],[9,"GPSStatus"],[10,"GPSMeasureMode"],[11,"GPSDOP"],[12,"GPSSpeedRef"],[13,"GPSSpeed"],[14,"GPSTrackRef"],[15,"GPSTrack"],[16,"GPSImgDirectionRef"],[17,"GPSImgDirection"],[18,"GPSMapDatum"],[19,"GPSDestLatitudeRef"],[20,"GPSDestLatitude"],[21,"GPSDestLongitudeRef"],[22,"GPSDestLongitude"],[23,"GPSDestBearingRef"],[24,"GPSDestBearing"],[25,"GPSDestDistanceRef"],[26,"GPSDestDistance"],[27,"GPSProcessingMethod"],[28,"GPSAreaInformation"],[29,"GPSDateStamp"],[30,"GPSDifferential"],[31,"GPSHPositioningError"]]),L(z,["ifd0","ifd1"],[[274,{1:"Horizontal (normal)",2:"Mirror horizontal",3:"Rotate 180",4:"Mirror vertical",5:"Mirror horizontal and rotate 270 CW",6:"Rotate 90 CW",7:"Mirror horizontal and rotate 90 CW",8:"Rotate 270 CW"}],[296,{1:"None",2:"inches",3:"cm"}]]);let Ee=L(z,"exif",[[34850,{0:"Not defined",1:"Manual",2:"Normal program",3:"Aperture priority",4:"Shutter priority",5:"Creative program",6:"Action program",7:"Portrait mode",8:"Landscape mode"}],[37121,{0:"-",1:"Y",2:"Cb",3:"Cr",4:"R",5:"G",6:"B"}],[37383,{0:"Unknown",1:"Average",2:"CenterWeightedAverage",3:"Spot",4:"MultiSpot",5:"Pattern",6:"Partial",255:"Other"}],[37384,{0:"Unknown",1:"Daylight",2:"Fluorescent",3:"Tungsten (incandescent light)",4:"Flash",9:"Fine weather",10:"Cloudy weather",11:"Shade",12:"Daylight fluorescent (D 5700 - 7100K)",13:"Day white fluorescent (N 4600 - 5400K)",14:"Cool white fluorescent (W 3900 - 4500K)",15:"White fluorescent (WW 3200 - 3700K)",17:"Standard light A",18:"Standard light B",19:"Standard light C",20:"D55",21:"D65",22:"D75",23:"D50",24:"ISO studio tungsten",255:"Other"}],[37385,{0:"Flash did not fire",1:"Flash fired",5:"Strobe return light not detected",7:"Strobe return light detected",9:"Flash fired, compulsory flash mode",13:"Flash fired, compulsory flash mode, return light not detected",15:"Flash fired, compulsory flash mode, return light detected",16:"Flash did not fire, compulsory flash mode",24:"Flash did not fire, auto mode",25:"Flash fired, auto mode",29:"Flash fired, auto mode, return light not detected",31:"Flash fired, auto mode, return light detected",32:"No flash function",65:"Flash fired, red-eye reduction mode",69:"Flash fired, red-eye reduction mode, return light not detected",71:"Flash fired, red-eye reduction mode, return light detected",73:"Flash fired, compulsory flash mode, red-eye reduction mode",77:"Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected",79:"Flash fired, compulsory flash mode, red-eye reduction mode, return light detected",89:"Flash fired, auto mode, red-eye reduction mode",93:"Flash fired, auto mode, return light not detected, red-eye reduction mode",95:"Flash fired, auto mode, return light detected, red-eye reduction mode"}],[41495,{1:"Not defined",2:"One-chip color area sensor",3:"Two-chip color area sensor",4:"Three-chip color area sensor",5:"Color sequential area sensor",7:"Trilinear sensor",8:"Color sequential linear sensor"}],[41728,{1:"Film Scanner",2:"Reflection Print Scanner",3:"Digital Camera"}],[41729,{1:"Directly photographed"}],[41985,{0:"Normal",1:"Custom",2:"HDR (no original saved)",3:"HDR (original saved)",4:"Original (for HDR)",6:"Panorama",7:"Portrait HDR",8:"Portrait"}],[41986,{0:"Auto",1:"Manual",2:"Auto bracket"}],[41987,{0:"Auto",1:"Manual"}],[41990,{0:"Standard",1:"Landscape",2:"Portrait",3:"Night",4:"Other"}],[41991,{0:"None",1:"Low gain up",2:"High gain up",3:"Low gain down",4:"High gain down"}],[41996,{0:"Unknown",1:"Macro",2:"Close",3:"Distant"}],[42080,{0:"Unknown",1:"Not a Composite Image",2:"General Composite Image",3:"Composite Image Captured While Shooting"}]]);const Re={1:"No absolute unit of measurement",2:"Inch",3:"Centimeter"};Ee.set(37392,Re),Ee.set(41488,Re);const je={0:"Normal",1:"Low",2:"High"};function Ge(e){return"object"==typeof e&&void 0!==e.length?e[0]:e}function _e(e){let t=Array.from(e).slice(1);return t[1]>15&&(t=t.map((e=>String.fromCharCode(e)))),"0"!==t[2]&&0!==t[2]||t.pop(),t.join(".")}function He(e){if("string"==typeof e){var[t,i,s,n,r,a]=e.trim().split(/[-: ]/g).map(Number),o=new Date(t,i-1,s);return Number.isNaN(n)||Number.isNaN(r)||Number.isNaN(a)||(o.setHours(n),o.setMinutes(r),o.setSeconds(a)),Number.isNaN(+o)?e:o}}function We(e){if("string"==typeof e)return e;let t=[];if(0===e[1]&&0===e[e.length-1])for(let i=0;i<e.length;i+=2)t.push($e(e[i+1],e[i]));else for(let i=0;i<e.length;i+=2)t.push($e(e[i],e[i+1]));return c(String.fromCodePoint(...t))}function $e(e,t){return e<<8|t}Ee.set(41992,je),Ee.set(41993,je),Ee.set(41994,je),L(N,["ifd0","ifd1"],[[50827,function(e){return"string"!=typeof e?y(e):e}],[306,He],[40091,We],[40092,We],[40093,We],[40094,We],[40095,We]]),L(N,"exif",[[40960,_e],[36864,_e],[36867,He],[36868,He],[40962,Ge],[40963,Ge]]),L(N,"gps",[[0,e=>Array.from(e).join(".")],[7,e=>Array.from(e).join(":")]]);const Ke="http://ns.adobe.com/",Xe="http://ns.adobe.com/xmp/extension/";class Ye extends fe{static canHandle(e,t){return 225===e.getUint8(t+1)&&1752462448===e.getUint32(t+4)&&e.getString(t+4,Ke.length)===Ke}static headerLength(e,t){return e.getString(t+4,Xe.length)===Xe?79:4+"http://ns.adobe.com/xap/1.0/".length+1}static findPosition(e,t){let i=super.findPosition(e,t);return i.multiSegment=i.extended=79===i.headerLength,i.multiSegment?(i.chunkCount=e.getUint8(t+72),i.chunkNumber=e.getUint8(t+76),0!==e.getUint8(t+77)&&i.chunkNumber++):(i.chunkCount=1/0,i.chunkNumber=-1),i}static handleMultiSegments(e){return e.map((e=>e.chunk.getString())).join("")}normalizeInput(e){return"string"==typeof e?e:b.from(e).getString()}parse(e=this.chunk){if(!this.localOptions.parse)return e;e=function(e){let t={},i={};for(let e of rt)t[e]=[],i[e]=0;return e.replace(at,((e,s,n)=>{if("<"===s){let s=++i[n];return t[n].push(s),`${e}#${s}`}return`${e}#${t[n].pop()}`}))}(e);let t=Ze.findAll(e,"rdf","Description");0===t.length&&t.push(new Ze("rdf","Description",void 0,e));let i,s={};for(let e of t)for(let t of e.properties)i=it(t.ns,s),Qe(t,i);return function(e){let t;for(let i in e)t=e[i]=l(e[i]),void 0===t&&delete e[i];return l(e)}(s)}assignToOutput(e,t){if(this.localOptions.parse)for(let[i,s]of Object.entries(t))switch(i){case"tiff":this.assignObjectToOutput(e,"ifd0",s);break;case"exif":this.assignObjectToOutput(e,"exif",s);break;case"xmlns":break;default:this.assignObjectToOutput(e,i,s)}else e.xmp=t}}t(Ye,"type","xmp"),t(Ye,"multiSegment",!0),v.set("xmp",Ye);class qe{static findAll(e){return st(e,/([a-zA-Z0-9-]+):([a-zA-Z0-9-]+)=("[^"]*"|'[^']*')/gm).map(qe.unpackMatch)}static unpackMatch(e){let t=e[1],i=e[2],s=e[3].slice(1,-1);return s=nt(s),new qe(t,i,s)}constructor(e,t,i){this.ns=e,this.name=t,this.value=i}serialize(){return this.value}}const Je="[\\w\\d-]+";class Ze{static findAll(e,t,i){if(void 0!==t||void 0!==i){t=t||Je,i=i||Je;var s=new RegExp(`<(${t}):(${i})(#\\d+)?((\\s+?[\\w\\d-:]+=("[^"]*"|'[^']*'))*\\s*)(\\/>|>([\\s\\S]*?)<\\/\\1:\\2\\3>)`,"gm")}else s=/<([\w\d-]+):([\w\d-]+)(#\d+)?((\s+?[\w\d-:]+=("[^"]*"|'[^']*'))*\s*)(\/>|>([\s\S]*?)<\/\1:\2\3>)/gm;return st(e,s).map(Ze.unpackMatch)}static unpackMatch(e){let t=e[1],i=e[2],s=e[4],n=e[8];return new Ze(t,i,s,n)}constructor(e,t,i,s){this.ns=e,this.name=t,this.attrString=i,this.innerXml=s,this.attrs=qe.findAll(i),this.children=Ze.findAll(s),this.value=0===this.children.length?nt(s):void 0,this.properties=[...this.attrs,...this.children]}get isPrimitive(){return void 0!==this.value&&0===this.attrs.length&&0===this.children.length}get isListContainer(){return 1===this.children.length&&this.children[0].isList}get isList(){let{ns:e,name:t}=this;return"rdf"===e&&("Seq"===t||"Bag"===t||"Alt"===t)}get isListItem(){return"rdf"===this.ns&&"li"===this.name}serialize(){if(0===this.properties.length&&void 0===this.value)return;if(this.isPrimitive)return this.value;if(this.isListContainer)return this.children[0].serialize();if(this.isList)return tt(this.children.map(et));if(this.isListItem&&1===this.children.length&&0===this.attrs.length)return this.children[0].serialize();let e={};for(let t of this.properties)Qe(t,e);return void 0!==this.value&&(e.value=this.value),l(e)}}function Qe(e,t){let i=e.serialize();void 0!==i&&(t[e.name]=i)}var et=e=>e.serialize(),tt=e=>1===e.length?e[0]:e,it=(e,t)=>t[e]?t[e]:t[e]={};function st(e,t){let i,s=[];if(!e)return s;for(;null!==(i=t.exec(e));)s.push(i);return s}function nt(e){if(function(e){return null==e||"null"===e||"undefined"===e||""===e||""===e.trim()}(e))return;let t=Number(e);if(!Number.isNaN(t))return t;let i=e.toLowerCase();return"true"===i||"false"!==i&&e.trim()}const rt=["rdf:li","rdf:Seq","rdf:Bag","rdf:Alt","rdf:Description"],at=new RegExp(`(<|\\/)(${rt.join("|")})`,"g");e.Exifr=ae,e.Options=ie,e.allFormatters=J,e.chunkedProps=H,e.createDictionary=L,e.default=Te,e.extendDictionary=D,e.fetchUrlAsArrayBuffer=B,e.fileParsers=k,e.fileReaders=O,e.gps=ve,e.gpsOnlyOptions=ke,e.inheritables=q,e.orientation=Ae,e.orientationOnlyOptions=Pe,e.otherSegments=W,e.parse=oe,e.readBlobAsArrayBuffer=I,e.rotation=Be,e.rotations=Ue,e.segmentParsers=v,e.segments=$,e.segmentsAndBlocks=X,e.tagKeys=T,e.tagRevivers=N,e.tagValues=z,e.thumbnail=xe,e.thumbnailOnlyOptions=Oe,e.thumbnailUrl=Ce,e.tiffBlocks=K,e.tiffExtractables=Y,Object.defineProperty(e,"__esModule",{value:!0})}));
+</script>
+<script>
+'use strict';
+// ---------- 基本設定 ----------
+// 農家の座標は公開リポジトリに載せないため空にしています。③のタブで登録してください。
+const DEFAULT_FARMS = [];
+const UNMATCHED = '_未判定', NOGPS = '_位置情報なし';
+const LEDGER = '写真一覧.csv', PIVOT = '枚数表.csv';
+const IMG_EXT = ['jpg','jpeg','heic','heif','png','tif','tiff','dng','webp'];
+const VID_EXT = ['mov','mp4','m4v','3gp'];
+const SIDE_EXT = ['aae'];
+const COLS = ['撮影日時','年月','農家','ファイル名','種類','サイズMB','保存先','緯度','経度','登録地点からkm','日時の出所','取込日時','元の場所'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fmtDT = d => d ? `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` : '';
+const ym = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+const mb = b => (b/1048576).toFixed(1);
+const gb = b => (b/1073741824).toFixed(2);
+const ext = n => (n.match(/\.([^.]+)$/)||[])[1]?.toLowerCase() || '';
+const base = n => n.replace(/\.[^.]+$/,'');
+const supported = 'showDirectoryPicker' in window;
+if(!supported) $('nosupport').style.display='block';
+
+// ---------- タブ ----------
+$('nav').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));
+  if(b.dataset.p==='list' && dstHandle && !ledgerRows) loadLedgerView(false);
+});
+
+// ---------- 保存（localStorage / IndexedDB） ----------
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('photo-sorter',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){try{const db=await idb();return await new Promise(res=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch{return null}}
+async function idbSet(k,v){try{const db=await idb();await new Promise(res=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=res})}catch{}}
+
+let farms = lsGet('ps_farms', DEFAULT_FARMS);
+let srcHandle=null, dstHandle=null;
+async function ensurePerm(h){
+  const o={mode:'readwrite'};
+  if(await h.queryPermission(o)==='granted') return true;
+  return (await h.requestPermission(o))==='granted';
+}
+function showFolder(el,h){ el.textContent = h ? h.name : '未選択'; el.classList.toggle('none',!h); }
+(async()=>{
+  srcHandle = await idbGet('src'); dstHandle = await idbGet('dst');
+  showFolder($('srcName'),srcHandle); showFolder($('dstName'),dstHandle);
+})();
+$('pickSrc').onclick = async()=>{ try{ srcHandle = await showDirectoryPicker({id:'ps-src',mode:'readwrite'}); await idbSet('src',srcHandle); showFolder($('srcName'),srcHandle); clearPreview(); }catch(e){} };
+$('pickDst').onclick = async()=>{ try{ dstHandle = await showDirectoryPicker({id:'ps-dst',mode:'readwrite'}); await idbSet('dst',dstHandle); showFolder($('dstName'),dstHandle); ledgerRows=null; }catch(e){} };
+
+// ---------- 距離・判定 ----------
+function km(a,b,c,d){const R=6371,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t;const h=Math.sin(x/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function judge(lat,lng){
+  if(lat==null||lng==null) return {farm:NOGPS,dist:null,near:null};
+  let best=null;
+  for(const f of farms){const d=km(lat,lng,f.lat,f.lng); if(!best||d<best.d) best={f,d};}
+  if(best && best.d<=best.f.r) return {farm:best.f.name,dist:best.d,near:best.f.name};
+  return {farm:UNMATCHED,dist:best?best.d:null,near:best?best.f.name:null};
+}
+
+// ---------- メタデータ読み取り ----------
+async function imageMeta(file){
+  try{
+    const o = await exifr.parse(file,{tiff:true,exif:true,gps:true,ifd1:false,interop:false,xmp:false,icc:false,iptc:false,jfif:false,ihdr:false,translateValues:false,reviveValues:true});
+    if(!o) return {};
+    const d = o.DateTimeOriginal || o.CreateDate || o.DateTimeDigitized || o.ModifyDate;
+    const lat = Number.isFinite(o.latitude)?o.latitude:null, lng = Number.isFinite(o.longitude)?o.longitude:null;
+    return {date: d instanceof Date && !isNaN(d) ? d : null, lat:(lat===0&&lng===0)?null:lat, lng:(lat===0&&lng===0)?null:lng};
+  }catch(e){ return {}; }
+}
+async function videoMeta(file){
+  try{
+    let off=0; const size=file.size;
+    for(let guard=0; off+8<=size && guard<200; guard++){
+      const h=new DataView(await file.slice(off,off+16).arrayBuffer());
+      let len=h.getUint32(0), hdr=8;
+      const type=String.fromCharCode(h.getUint8(4),h.getUint8(5),h.getUint8(6),h.getUint8(7));
+      if(len===1){ len=h.getUint32(8)*4294967296+h.getUint32(12); hdr=16; } else if(len===0){ len=size-off; }
+      if(len<hdr) break;
+      if(type==='moov'){
+        const buf=new Uint8Array(await file.slice(off, off+Math.min(len, 64*1048576)).arrayBuffer());
+        return parseMoov(buf);
+      }
+      off+=len;
+    }
+  }catch(e){}
+  return {};
+}
+function parseMoov(buf){
+  const s = new TextDecoder('latin1').decode(buf);
+  let lat=null,lng=null,date=null;
+  const g = s.match(/([+-]\d{1,2}\.\d{3,})([+-]\d{1,3}\.\d{3,})/);
+  if(g){ lat=parseFloat(g[1]); lng=parseFloat(g[2]); if(Math.abs(lat)>90||Math.abs(lng)>180) lat=lng=null; }
+  const t = s.match(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})([+-]\d{2}):?(\d{2})/);
+  if(t){ const d=new Date(`${t[1]}${t[2]}:${t[3]}`); if(!isNaN(d)) date=d; }
+  if(!date){
+    const i = s.indexOf('mvhd');
+    if(i>0){ const dv=new DataView(buf.buffer,buf.byteOffset); const v=buf[i+4];
+      const secs = v===1 ? dv.getUint32(i+8)*4294967296+dv.getUint32(i+12) : dv.getUint32(i+8);
+      if(secs>2082844800){ const d=new Date((secs-2082844800)*1000); if(d.getFullYear()>2000) date=d; } }
+  }
+  return {date,lat,lng};
+}
+
+// ---------- フォルダを読む ----------
+async function walk(dir, path, out, sub, skip){
+  for await (const [name,h] of dir.entries()){
+    if(h.kind==='file'){
+      const e=ext(name); if(name.startsWith('.')) continue;
+      if(IMG_EXT.includes(e)||VID_EXT.includes(e)||SIDE_EXT.includes(e)) out.push({h,name,dir,path});
+    }else if(sub && !name.startsWith('.')){
+      if(skip && await h.isSameEntry(skip)) continue;
+      await walk(h, path?path+'/'+name:name, out, sub, skip);
+    }
+  }
+}
+async function pool(items, n, fn, onStep){
+  let i=0, done=0;
+  await Promise.all(Array.from({length:n}, async()=>{ while(i<items.length){ const k=i++; await fn(items[k],k); onStep(++done); } }));
+}
+function setProg(id,frac){const p=$(id);p.style.display='block';p.firstElementChild.style.width=(frac*100).toFixed(1)+'%'}
+
+let groups=null;   // 読み取り結果
+function clearPreview(){ groups=null; $('preview').innerHTML=''; $('runCard').style.display='none'; $('scanStatus').textContent=''; }
+
+$('scanBtn').onclick = async()=>{
+  if(!supported) return;
+  if(!srcHandle||!dstHandle){ $('scanStatus').textContent='受付フォルダと保存先フォルダを両方選んでください。'; return; }
+  try{
+    if(!await ensurePerm(srcHandle) || !await ensurePerm(dstHandle)){ $('scanStatus').textContent='フォルダへのアクセスが許可されませんでした。'; return; }
+    if(await srcHandle.isSameEntry(dstHandle)){ $('scanStatus').textContent='受付フォルダと保存先フォルダは別のフォルダにしてください。'; return; }
+  }catch(e){ $('scanStatus').textContent='フォルダを開けませんでした。もう一度選び直してください。'; return; }
+  clearPreview(); $('scanBtn').disabled=true;
+  $('scanStatus').textContent='ファイルを探しています…';
+  const files=[];
+  try{ await walk(srcHandle,'',files,$('optSub').checked,dstHandle); }
+  catch(e){ $('scanStatus').textContent='フォルダの読み込みに失敗しました：'+e.message; $('scanBtn').disabled=false; return; }
+  const useVideo=$('optVideo').checked;
+  // 同じ名前（拡張子違い）をひとまとめ（ライブフォト・AAE）
+  const map=new Map();
+  for(const f of files){ const k=f.path+'/'+base(f.name).toLowerCase(); if(!map.has(k)) map.set(k,{files:[]}); map.get(k).files.push(f); }
+  let list=[...map.values()];
+  for(const g of list){
+    g.hasImg = g.files.some(f=>IMG_EXT.includes(ext(f.name)));
+    g.hasVid = g.files.some(f=>VID_EXT.includes(ext(f.name)));
+    for(const f of g.files){ const e=ext(f.name);
+      f.kind = IMG_EXT.includes(e)?'写真' : VID_EXT.includes(e)?(g.hasImg?'ライブ動画':'動画') : '編集情報'; }
+  }
+  list = list.filter(g=> g.hasImg || (g.hasVid && useVideo));
+  if(!list.length){ $('scanStatus').textContent='写真が見つかりませんでした。'; $('scanBtn').disabled=false; return; }
+  const total=list.length;
+  await pool(list,4,async g=>{
+    let meta={}, src='';
+    for(const f of g.files){ f.file=await f.h.getFile(); }
+    const order=[...g.files].sort((a,b)=>({写真:0,動画:1,ライブ動画:2,編集情報:3}[a.kind]-({写真:0,動画:1,ライブ動画:2,編集情報:3}[b.kind])));
+    for(const f of order){
+      if(f.kind==='編集情報') continue;
+      const m = f.kind==='写真' ? await imageMeta(f.file) : await videoMeta(f.file);
+      if(meta.lat==null && m.lat!=null){ meta.lat=m.lat; meta.lng=m.lng; }
+      if(!meta.date && m.date){ meta.date=m.date; src='撮影日時'; }
+      if(meta.lat!=null && meta.date) break;
+    }
+    if(!meta.date){ const lm=Math.min(...g.files.map(f=>f.file.lastModified)); meta.date=new Date(lm); src='ファイル日付'; }
+    g.date=meta.date; g.dateSrc=src; g.lat=meta.lat??null; g.lng=meta.lng??null;
+    g.size=g.files.reduce((s,f)=>s+f.file.size,0);
+    g.main = order[0];
+  }, done=>{ setProg('scanProg',done/total); $('scanStatus').textContent=`読み取り中… ${done} / ${total}`; });
+  list.sort((a,b)=>a.date-b.date);
+  groups=list; assignAll(); renderPreview();
+  $('scanStatus').textContent=`${total}件を読み取りました（ファイル数 ${files.length}）。下の内容を確認してから振り分けてください。`;
+  $('scanBtn').disabled=false;
+};
+function assignAll(){ for(const g of groups){ const j=judge(g.lat,g.lng); g.farm=j.farm; g.dist=j.dist; g.near=j.near; g.month=ym(g.date); } }
+
+function tagOf(f){ return f===UNMATCHED?'<span class="tag un">未判定</span>': f===NOGPS?'<span class="tag no">位置情報なし</span>':`<span class="tag farm">${esc(f)}</span>`; }
+function farmOrder(){ return [...farms.map(f=>f.name),UNMATCHED,NOGPS]; }
+
+function renderPreview(){
+  if(!groups){ $('preview').innerHTML=''; return; }
+  const by={}; let tot=0;
+  for(const g of groups){ const k=g.farm; by[k]??={n:0,vid:0,size:0,months:new Set()}; by[k].n++; if(!g.hasImg) by[k].vid++; by[k].size+=g.size; by[k].months.add(g.month); tot+=g.size; }
+  const un = groups.filter(g=>g.farm===UNMATCHED), no = groups.filter(g=>g.farm===NOGPS);
+  let h=`<div class="tiles">
+    <div class="tile"><div class="k">読み取った件数</div><div class="v">${groups.length}</div></div>
+    <div class="tile"><div class="k">農家に振り分け</div><div class="v">${groups.length-un.length-no.length}</div></div>
+    <div class="tile"><div class="k">未判定</div><div class="v">${un.length}</div></div>
+    <div class="tile"><div class="k">位置情報なし</div><div class="v">${no.length}</div></div>
+    <div class="tile"><div class="k">合計の容量</div><div class="v">${gb(tot)}<small> GB</small></div></div></div>`;
+  h+=`<div class="tblwrap"><table><tr><th>振り分け先</th><th class="num">件数</th><th class="num">うち動画</th><th class="num">容量(MB)</th><th>月</th></tr>`;
+  for(const k of farmOrder()){ const b=by[k]; if(!b) continue;
+    h+=`<tr><td>${tagOf(k)}</td><td class="num">${b.n}</td><td class="num">${b.vid}</td><td class="num">${mb(b.size)}</td><td>${[...b.months].sort().join('、')}</td></tr>`; }
+  h+=`</table></div>`;
+  if(un.length){
+    // 近い地点ごとにまとめる（約500m）
+    const cl=[];
+    for(const g of un){ let c=cl.find(c=>km(c.lat,c.lng,g.lat,g.lng)<0.5); if(!c){c={lat:g.lat,lng:g.lng,items:[]};cl.push(c);} c.items.push(g); }
+    cl.sort((a,b)=>b.items.length-a.items.length);
+    h+=`<h2 style="font-size:14px;margin:16px 0 4px">未判定の撮影場所（約500mごとにまとめています）</h2>
+      <p class="desc">農家の場所なら「この場所を農家として登録」を押すと、その場で振り分け先が変わります。農家でなければ、そのまま「_未判定」に入ります。</p>
+      <div class="tblwrap"><table><tr><th>件数</th><th>撮影日</th><th>場所</th><th>一番近い登録地点</th><th></th></tr>`;
+    cl.forEach((c,i)=>{ const ds=c.items.map(g=>g.date); const j=judge(c.lat,c.lng);
+      h+=`<tr><td class="num">${c.items.length}</td><td>${fmtDT(new Date(Math.min(...ds))).slice(0,10)}〜${fmtDT(new Date(Math.max(...ds))).slice(0,10)}</td>
+      <td><a href="https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lng.toFixed(6)}" target="_blank" rel="noopener">${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}（地図）</a></td>
+      <td>${j.near?esc(j.near)+' から '+j.dist.toFixed(1)+' km':'—'}</td>
+      <td><button class="btn small" data-reg="${i}">この場所を農家として登録</button></td></tr>`; });
+    h+=`</table></div>`;
+    $('preview')._clusters=cl;
+  }
+  h+=`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;font-size:13px">1件ずつの明細を見る</summary>
+    <div class="scroll" style="margin-top:8px"><table><tr><th>撮影日時</th><th>ファイル</th><th>振り分け先</th><th>月</th><th class="num">MB</th><th>位置</th></tr>`;
+  for(const g of groups.slice(0,3000)){
+    h+=`<tr><td>${fmtDT(g.date)}${g.dateSrc==='ファイル日付'?' <span class="muted">(ファイル日付)</span>':''}</td><td>${g.files.map(f=>esc(f.name)).join('<br>')}</td><td>${tagOf(g.farm)}</td><td>${g.month}</td><td class="num">${mb(g.size)}</td>
+      <td>${g.lat!=null?`<a href="https://www.google.com/maps?q=${g.lat.toFixed(6)},${g.lng.toFixed(6)}" target="_blank" rel="noopener">地図</a>${g.dist!=null?` <span class="muted">${esc(g.near)}まで${g.dist.toFixed(1)}km</span>`:''}`:'—'}</td></tr>`;
+  }
+  h+=`</table></div>${groups.length>3000?'<p class="muted">先頭3000件だけ表示しています。</p>':''}</details>`;
+  $('preview').innerHTML=h;
+  const move = document.querySelector('input[name=mode]:checked').value==='move';
+  $('runDesc').innerHTML = `${groups.length}件（${gb(tot)} GB）を保存先「<b>${esc(dstHandle.name)}</b>」の 農家名／年-月 フォルダに<b>${move?'移動':'コピー'}</b>します。同じ名前のファイルがすでにある場合、中身が同じなら重複としてスキップし、違えば名前の後ろに番号を付けます。`;
+  $('runCard').style.display='block'; $('runResult').innerHTML=''; $('runStatus').textContent=''; $('runProg').style.display='none';
+}
+$('preview').addEventListener('click', e=>{
+  const b=e.target.closest('[data-reg]'); if(!b) return;
+  const c=$('preview')._clusters[+b.dataset.reg];
+  const name=(prompt(`この場所（${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}）の農家名を入力してください`)||'').trim();
+  if(!name) return;
+  if(/[\\/:*?"<>|]/.test(name)){ alert('農家名に \\ / : * ? " < > | は使えません'); return; }
+  const ex=farms.find(f=>f.name===name);
+  if(ex && !confirm(`「${name}」はすでに登録されています。登録地点をこの場所に置き換えますか？\n（キャンセルすると、半径を広げて両方の地点が入るようにします）`)){
+    const d=km(ex.lat,ex.lng,c.lat,c.lng); ex.r=Math.max(ex.r, Math.ceil((d+0.3)*10)/10);
+  }else if(ex){ ex.lat=+c.lat.toFixed(7); ex.lng=+c.lng.toFixed(7); }
+  else farms.push({name,lat:+c.lat.toFixed(7),lng:+c.lng.toFixed(7),r:1});
+  lsSet('ps_farms',farms); renderFarms(); assignAll(); renderPreview();
+});
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{ if(groups) renderPreview(); });
+
+// ---------- 実行 ----------
+async function getDir(root, parts){ let d=root; for(const p of parts) d=await d.getDirectoryHandle(p,{create:true}); return d; }
+async function existing(dir,name){ try{ const h=await dir.getFileHandle(name); return await h.getFile(); }catch{ return null; } }
+
+$('runBtn').onclick = async()=>{
+  if(!groups) return;
+  const move = document.querySelector('input[name=mode]:checked').value==='move';
+  if(!await ensurePerm(srcHandle) || !await ensurePerm(dstHandle)) return;
+  $('runBtn').disabled=true; $('scanBtn').disabled=true;
+  const now=fmtDT(new Date()); const newRows=[]; const errs=[]; let moved=0, dup=0, renamed=0, bytes=0;
+  const total=groups.length; let done=0;
+  for(const g of groups){
+    try{
+      const dir = await getDir(dstHandle,[g.farm,g.month]);
+      // 名前のぶつかりを確認（ライブフォトの組は同じ番号にそろえる）
+      let suffix='';
+      for(let n=1; n<1000; n++){
+        suffix = n===1?'':'_'+n; let clash=false;
+        for(const f of g.files){ const nm=base(f.name)+suffix+'.'+f.name.split('.').pop(); const ex=await existing(dir,nm); if(ex && ex.size!==f.file.size){ clash=true; break; } }
+        if(!clash) break;
+      }
+      if(suffix) renamed++;
+      for(const f of g.files){
+        const nm = base(f.name)+suffix+'.'+f.name.split('.').pop();
+        const ex = await existing(dir,nm);
+        if(ex && ex.size===f.file.size){ dup++; }
+        else{
+          const fh = await dir.getFileHandle(nm,{create:true});
+          const w = await fh.createWritable();
+          await f.file.stream().pipeTo(w);
+          const chk = await fh.getFile();
+          if(chk.size!==f.file.size) throw new Error(nm+' の書き込みサイズが一致しません');
+          bytes += f.file.size;
+        }
+        if(move) await f.dir.removeEntry(f.name);
+        newRows.push({
+          '撮影日時':fmtDT(g.date),'年月':g.month,'農家':g.farm,'ファイル名':nm,'種類':f.kind,'サイズMB':mb(f.file.size),
+          '保存先':[g.farm,g.month,nm].join('/'),'緯度':g.lat!=null?g.lat.toFixed(6):'','経度':g.lng!=null?g.lng.toFixed(6):'',
+          '登録地点からkm':g.dist!=null?g.dist.toFixed(2):'','日時の出所':g.dateSrc,'取込日時':now,'元の場所':(f.path?f.path+'/':'')+f.name });
+      }
+      moved++;
+    }catch(e){ errs.push(`${g.files.map(f=>f.name).join(', ')}：${e.message}`); }
+    done++; setProg('runProg',done/total); $('runStatus').textContent=`振り分け中… ${done} / ${total}`;
+  }
+  if(move){ await removeEmptyDirs(srcHandle); }
+  // 一覧表を更新
+  let rows = await readLedger();
+  const idx = new Map(rows.map((r,i)=>[r['保存先'],i]));
+  for(const r of newRows){ if(idx.has(r['保存先'])) rows[idx.get(r['保存先'])]=r; else { idx.set(r['保存先'],rows.length); rows.push(r); } }
+  await writeLedger(rows);
+  ledgerRows=rows;
+  $('runStatus').textContent='完了しました。';
+  $('runResult').innerHTML = `<div class="msg ${errs.length?'warn':'good'}">
+    <b>${moved}件</b>を振り分けました（新しく書き込んだ容量 ${gb(bytes)} GB）。${dup?`保存先に同じファイルがあったもの ${dup}ファイルはスキップしました。`:''}${renamed?`名前がぶつかった ${renamed}件は番号を付けて保存しました。`:''}
+    <br>「${LEDGER}」と「${PIVOT}」を更新しました。②のタブで枚数表を見られます。
+    ${move?'<br><b>保存先フォルダに入ったことを確かめてから、iPhoneの写真を削除し、「最近削除した項目」も空にしてください。</b>':''}
+    ${errs.length?`<details style="margin-top:6px"><summary>うまくいかなかったもの ${errs.length}件（受付フォルダに残っています）</summary><div style="font-size:12px">${errs.map(esc).join('<br>')}</div></details>`:''}</div>`;
+  groups=null; $('preview').innerHTML=''; $('runBtn').disabled=false; $('scanBtn').disabled=false;
+  renderLedgerView();
+};
+async function removeEmptyDirs(dir){
+  for await (const [name,h] of dir.entries()){
+    if(h.kind!=='directory') continue;
+    await removeEmptyDirs(h);
+    let empty=true; for await (const _ of h.keys()){ empty=false; break; }
+    if(empty){ try{ await dir.removeEntry(name); }catch{} }
+  }
+}
+
+// ---------- CSV ----------
+function parseCSV(text){
+  text=text.replace(/^﻿/,''); const rows=[]; let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){ const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=c; }
+    else if(c==='"') q=true; else if(c===','){row.push(cell);cell='';}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(cell); rows.push(row); row=[]; cell=''; }
+    else cell+=c; }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  const hd=rows.shift()||[]; return rows.filter(r=>r.length>1).map(r=>Object.fromEntries(hd.map((h,i)=>[h,r[i]??''])));
+}
+const csvCell = v => { v=String(v??''); return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+async function writeText(dir,name,text){
+  const fh=await dir.getFileHandle(name,{create:true}); const w=await fh.createWritable(); await w.write('﻿'+text); await w.close();
+}
+async function readLedger(){ const f=await existing(dstHandle,LEDGER); if(!f) return []; return parseCSV(await f.text()); }
+function sortRows(rows){ return rows.sort((a,b)=> ((a['撮影日時']||'')+a['保存先']).localeCompare((b['撮影日時']||'')+b['保存先'])); }
+function counted(r){ return r['種類']==='写真'||r['種類']==='動画'; }
+function pivotData(rows, kind, mode){
+  const farmsSeen=new Set(), months=new Set(), cell={};
+  for(const r of rows){ if(!counted(r)) continue; if(kind!=='all' && r['種類']!==kind) continue;
+    const f=r['農家'], m=r['年月']; farmsSeen.add(f); months.add(m);
+    const k=f+'|'+m; cell[k]=(cell[k]||0)+(mode==='gb'?(+r['サイズMB']||0)/1024:1); }
+  // ライブ動画・編集情報の容量も含める（容量表示のとき）
+  if(mode==='gb') for(const r of rows){ if(counted(r)) continue; if(kind==='動画') continue;
+    const k=r['農家']+'|'+r['年月']; if(cell[k]!==undefined) cell[k]+=(+r['サイズMB']||0)/1024; }
+  const order=farmOrder().filter(f=>farmsSeen.has(f)).concat([...farmsSeen].filter(f=>!farmOrder().includes(f)).sort());
+  return {farms:order, months:[...months].sort(), cell};
+}
+async function writeLedger(rows){
+  sortRows(rows);
+  await writeText(dstHandle,LEDGER, COLS.join(',')+'\r\n'+rows.map(r=>COLS.map(c=>csvCell(r[c])).join(',')).join('\r\n')+'\r\n');
+  const p=pivotData(rows,'all','n');
+  let t=['農家',...p.months,'合計'].join(',')+'\r\n'; const colTot={};
+  for(const f of p.farms){ let s=0; const line=[csvCell(f)];
+    for(const m of p.months){ const v=p.cell[f+'|'+m]||0; s+=v; colTot[m]=(colTot[m]||0)+v; line.push(v); }
+    line.push(s); t+=line.join(',')+'\r\n'; }
+  t+=['合計',...p.months.map(m=>colTot[m]||0),Object.values(colTot).reduce((a,b)=>a+b,0)].join(',')+'\r\n';
+  await writeText(dstHandle,PIVOT,t);
+}
+
+// ---------- ② 一覧 ----------
+let ledgerRows=null;
+$('loadLedger').onclick=()=>loadLedgerView(true);
+async function loadLedgerView(ask){
+  if(!dstHandle){ $('listStatus').textContent='先に①で保存先フォルダを選んでください。'; return; }
+  try{
+    const o={mode:'readwrite'};
+    if(await dstHandle.queryPermission(o)!=='granted'){ if(!ask){ $('listStatus').textContent='「保存先フォルダから読み込む」を押してください。'; return; } if(!await ensurePerm(dstHandle)) return; }
+    ledgerRows=await readLedger(); renderLedgerView();
+  }catch(e){ $('listStatus').textContent='読み込めませんでした：'+e.message; }
+}
+$('rebuild').onclick=async()=>{
+  if(!dstHandle||!await ensurePerm(dstHandle)) return;
+  if(!confirm('保存先フォルダの中を読み直して「写真一覧.csv」を作り直します。よろしいですか？\n（農家名／年-月 のフォルダ分けをもとにします。手で移した写真もそのフォルダの農家・月として数えます）')) return;
+  $('listStatus').textContent='読み直しています…';
+  const old=new Map((await readLedger()).map(r=>[r['保存先'],r]));
+  const rows=[];
+  for await (const [fname,fh] of dstHandle.entries()){
+    if(fh.kind!=='directory') continue;
+    for await (const [mname,mh] of fh.entries()){
+      if(mh.kind!=='directory'||!/^\d{4}-\d{2}$/.test(mname)) continue;
+      const files=[]; for await (const [n,h] of mh.entries()){ if(h.kind==='file'){ const e=ext(n); if(IMG_EXT.includes(e)||VID_EXT.includes(e)||SIDE_EXT.includes(e)) files.push([n,h]); } }
+      const imgBases=new Set(files.filter(([n])=>IMG_EXT.includes(ext(n))).map(([n])=>base(n).toLowerCase()));
+      for(const [n,h] of files){
+        const p=[fname,mname,n].join('/'); const o=old.get(p); const f=await h.getFile(); const e=ext(n);
+        const kind = IMG_EXT.includes(e)?'写真': VID_EXT.includes(e)?(imgBases.has(base(n).toLowerCase())?'ライブ動画':'動画'):'編集情報';
+        rows.push(o?{...o,'農家':fname,'年月':mname,'種類':kind,'サイズMB':mb(f.size)}:
+          {'撮影日時':'','年月':mname,'農家':fname,'ファイル名':n,'種類':kind,'サイズMB':mb(f.size),'保存先':p,'緯度':'','経度':'','登録地点からkm':'','日時の出所':'フォルダから復元','取込日時':'','元の場所':''});
+      }
+    }
+  }
+  await writeLedger(rows); ledgerRows=rows; renderLedgerView();
+  $('listStatus').textContent=`${rows.length}ファイルで一覧を作り直しました。`;
+};
+['pvMode','pvKind','fFarm','fMonth','fKind'].forEach(id=>$(id).onchange=()=>renderLedgerView(id.startsWith('f')));
+function heat(v,max){ if(!v) return ''; const a=Math.min(1,v/max); return `background:color-mix(in srgb, var(--accent) ${Math.round(8+a*40)}%, transparent)`; }
+function renderLedgerView(keepFilters){
+  if(!ledgerRows) return;
+  const rows=ledgerRows, mode=$('pvMode').value, kind=$('pvKind').value;
+  $('listStatus').textContent=`「${LEDGER}」 ${rows.length}ファイル`;
+  const p=pivotData(rows,kind,mode);
+  if(!p.farms.length){ $('pivot').innerHTML='<p class="muted">まだ写真がありません。</p>'; }
+  else{
+    const fmt=v=>mode==='gb'?(v?v.toFixed(2):''):(v||'');
+    let max=0; for(const v of Object.values(p.cell)) max=Math.max(max,v);
+    let h=`<table><tr><th>農家</th>${p.months.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">合計</th></tr>`; const ct={};
+    for(const f of p.farms){ let s=0; h+=`<tr><td>${tagOf(f)}</td>`;
+      for(const m of p.months){ const v=p.cell[f+'|'+m]||0; s+=v; ct[m]=(ct[m]||0)+v; h+=`<td class="num"><span class="cell" style="${heat(v,max)}">${fmt(v)}</span></td>`; }
+      h+=`<td class="num"><b>${fmt(s)}</b></td></tr>`; }
+    h+=`<tr class="total"><td>合計</td>${p.months.map(m=>`<td class="num">${fmt(ct[m]||0)}</td>`).join('')}<td class="num">${fmt(Object.values(ct).reduce((a,b)=>a+b,0))}</td></tr></table>`;
+    $('pivot').innerHTML=h;
+  }
+  if(!keepFilters){
+    const fs=[...new Set(rows.map(r=>r['農家']))]; const order=farmOrder().filter(f=>fs.includes(f)).concat(fs.filter(f=>!farmOrder().includes(f)));
+    const cf=$('fFarm').value, cm=$('fMonth').value;
+    $('fFarm').innerHTML='<option value="">すべて</option>'+order.map(f=>`<option ${f===cf?'selected':''}>${esc(f)}</option>`).join('');
+    const ms=[...new Set(rows.map(r=>r['年月']))].sort().reverse();
+    $('fMonth').innerHTML='<option value="">すべて</option>'+ms.map(m=>`<option ${m===cm?'selected':''}>${m}</option>`).join('');
+  }
+  const ff=$('fFarm').value, fm=$('fMonth').value, fk=$('fKind').value;
+  const sel=rows.filter(r=>counted(r)&&(!ff||r['農家']===ff)&&(!fm||r['年月']===fm)&&(!fk||r['種類']===fk)).slice().reverse();
+  $('fCount').textContent=`${sel.length}件`;
+  let h=`<table><tr><th>撮影日時</th><th>農家</th><th>ファイル</th><th>種類</th><th class="num">MB</th><th>位置</th></tr>`;
+  for(const r of sel.slice(0,2000)) h+=`<tr><td>${esc(r['撮影日時'])}</td><td>${tagOf(r['農家'])}</td><td><a href="#" data-open="${esc(r['保存先'])}">${esc(r['ファイル名'])}</a></td><td>${esc(r['種類'])}</td><td class="num">${esc(r['サイズMB'])}</td>
+    <td>${r['緯度']?`<a href="https://www.google.com/maps?q=${esc(r['緯度'])},${esc(r['経度'])}" target="_blank" rel="noopener">地図</a>`:''}</td></tr>`;
+  h+='</table>'+(sel.length>2000?'<p class="muted" style="padding:6px">新しい順に2000件だけ表示しています。農家や月で絞り込んでください。</p>':'');
+  $('listTbl').innerHTML=h;
+}
+$('listTbl').addEventListener('click', async e=>{
+  const a=e.target.closest('[data-open]'); if(!a) return; e.preventDefault();
+  try{ const parts=a.dataset.open.split('/'); let d=dstHandle; for(const p of parts.slice(0,-1)) d=await d.getDirectoryHandle(p);
+    const f=await (await d.getFileHandle(parts.at(-1))).getFile(); const u=URL.createObjectURL(f); window.open(u,'_blank'); setTimeout(()=>URL.revokeObjectURL(u),60000);
+  }catch(err){ alert('ファイルが見つかりません（移動または削除された可能性があります）'); }
+});
+
+// ---------- ③ 農家 ----------
+function renderFarms(){
+  let h=`<tr><th>農家名（フォルダ名）</th><th>緯度, 経度</th><th>半径(km)</th><th></th><th></th></tr>`;
+  farms.forEach((f,i)=>{ h+=`<tr><td><input type="text" class="nm" data-i="${i}" data-k="name" value="${esc(f.name)}"></td>
+    <td><input type="text" class="co" style="width:220px" data-i="${i}" data-k="ll" value="${f.lat}, ${f.lng}"></td>
+    <td><input type="number" class="rd" step="0.1" min="0.1" data-i="${i}" data-k="r" value="${f.r}"></td>
+    <td><a href="https://www.google.com/maps?q=${f.lat},${f.lng}" target="_blank" rel="noopener">地図</a></td>
+    <td><button class="btn small" data-del="${i}">削除</button></td></tr>`; });
+  $('farmTbl').innerHTML=h;
+}
+function readFarmTable(){
+  const out=[]; const rows=[...$('farmTbl').querySelectorAll('tr')].slice(1);
+  for(const tr of rows){ const name=tr.querySelector('[data-k=name]').value.trim(); const ll=tr.querySelector('[data-k=ll]').value; const r=parseFloat(tr.querySelector('[data-k=r]').value);
+    const m=ll.replace(/[，、]/g,',').match(/(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/);
+    if(!name) continue;
+    if(/[\\/:*?"<>|]/.test(name)) throw new Error(`農家名「${name}」に使えない文字があります`);
+    if(!m) throw new Error(`「${name}」の座標が読めません`);
+    out.push({name,lat:parseFloat(m[1]),lng:parseFloat(m[2]),r:r>0?r:1}); }
+  const dupe=out.find((f,i)=>out.findIndex(g=>g.name===f.name)!==i); if(dupe) throw new Error(`「${dupe.name}」が2回登録されています`);
+  return out;
+}
+$('farmTbl').addEventListener('click',e=>{ const b=e.target.closest('[data-del]'); if(!b) return; try{farms=readFarmTable();}catch{} farms.splice(+b.dataset.del,1); renderFarms(); $('farmStatus').textContent='「保存」を押すと確定します。'; });
+$('addFarm').onclick=()=>{ try{farms=readFarmTable();}catch{} farms.push({name:'',lat:42.99,lng:142.96,r:1}); renderFarms(); };
+$('saveFarm').onclick=()=>{ try{ farms=readFarmTable(); lsSet('ps_farms',farms); renderFarms(); $('farmStatus').textContent='保存しました。'; if(groups){assignAll();renderPreview();} if(ledgerRows) renderLedgerView(); }catch(e){ $('farmStatus').textContent=e.message; } };
+$('resetFarm').onclick=()=>{ if(!confirm('農家の登録をすべて消します。よろしいですか？')) return; farms=JSON.parse(JSON.stringify(DEFAULT_FARMS)); lsSet('ps_farms',farms); renderFarms(); if(groups){assignAll();renderPreview();} };
+renderFarms();
+</script>
+</body>
+</html>
